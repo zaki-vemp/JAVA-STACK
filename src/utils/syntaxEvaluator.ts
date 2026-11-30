@@ -65,7 +65,7 @@ export function evaluateSyntaxDrill(userCode: string, drill: SyntaxDrill): Evalu
   const passed = passedCount === totalCount;
 
   const summaryMessage = passed
-    ? `All ${totalCount} structural and semantic checks passed.`
+    ? `All ${totalCount} pattern checks passed. These checks do not compile or run the code.`
     : `${passedCount} of ${totalCount} checks passed. Review the diagnostics below to resolve missing idioms or anti-patterns.`;
 
   return {

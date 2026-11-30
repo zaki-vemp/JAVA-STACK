@@ -5,7 +5,7 @@ export interface MvccTuple {
   balance: number;
   xmin: number;
   xmax: number | null;
-  status: 'live' | 'dead' | 'uncommitted';
+  status: 'live' | 'old' | 'uncommitted';
 }
 
 export interface MvccStepState {
@@ -37,8 +37,8 @@ export function computeMvccTimeline(isolation: IsolationMode): MvccStepState[] {
     title: 'Tx A (xid 201) Begins & Reads Balance',
     description:
       isolation === 'READ_COMMITTED'
-        ? 'Tx A takes a statement-level snapshot (see committed xid <= 200). Reads $500.'
-        : 'Tx A takes a transaction-level snapshot at first query (see committed xid <= 200). Reads $500.',
+        ? 'Tx A takes a statement-level snapshot. It reads the committed version with balance $500.'
+        : 'Tx A takes a transaction-level snapshot at its first read. It reads the committed version with balance $500.',
     txAReadValue: 500,
     txBStatus: 'idle',
     anomalyTag: 'Snapshot Captured',
@@ -70,7 +70,7 @@ export function computeMvccTimeline(isolation: IsolationMode): MvccStepState[] {
     txBStatus: 'committed',
     anomalyTag: 'New Tuple Committed',
     tuples: [
-      { ctid: '(0,1)', balance: 500, xmin: 100, xmax: 202, status: 'dead' },
+      { ctid: '(0,1)', balance: 500, xmin: 100, xmax: 202, status: 'old' },
       { ctid: '(0,2)', balance: 800, xmin: 202, xmax: null, status: 'live' },
     ],
   };
@@ -82,8 +82,8 @@ export function computeMvccTimeline(isolation: IsolationMode): MvccStepState[] {
       isolation === 'READ_COMMITTED'
         ? 'Under READ COMMITTED, Tx A acquires a fresh snapshot for this SELECT. It now sees $800 (Non-Repeatable Read allowed).'
         : isolation === 'REPEATABLE_READ'
-          ? 'Under REPEATABLE READ, Tx A reuses its transaction-start snapshot. xid 202 is invisible; Tx A still reads $500 (no non-repeatable read).'
-          : 'Under SERIALIZABLE, Tx A reads $500 from its snapshot and SSI tracks SIRead locks. If Tx A attempts to write based on stale read, serialization failure (40001) triggers.',
+          ? 'Under REPEATABLE READ, Tx A reuses its first snapshot. Tx B committed later, so Tx A still sees $500.'
+          : 'Under SERIALIZABLE, Tx A still reads $500. This read alone does not force an abort. SSI tracks dependencies and can abort a transaction with SQLSTATE 40001 when their combination risks a nonserializable outcome.',
     txAReadValue: isolation === 'READ_COMMITTED' ? 800 : 500,
     txBStatus: 'committed',
     anomalyTag:
@@ -93,7 +93,7 @@ export function computeMvccTimeline(isolation: IsolationMode): MvccStepState[] {
           ? 'Snapshot Preserved ($500 Consistent)'
           : 'Serializable Snapshot + SIRead Predicate Lock',
     tuples: [
-      { ctid: '(0,1)', balance: 500, xmin: 100, xmax: 202, status: 'dead' },
+      { ctid: '(0,1)', balance: 500, xmin: 100, xmax: 202, status: 'old' },
       { ctid: '(0,2)', balance: 800, xmin: 202, xmax: null, status: 'live' },
     ],
   };

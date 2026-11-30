@@ -99,7 +99,7 @@ SET status = 'IN_PROGRESS'
 FROM claimed c
 WHERE o.id = c.id
 RETURNING o.*;`,
-    explanation: '`FOR UPDATE SKIP LOCKED` prevents workers from waiting on row locks held by other pods, enabling lock-free horizontal scaling of outbox/job queues directly inside PostgreSQL.',
+    explanation: '`FOR UPDATE SKIP LOCKED` prevents workers from waiting on row locks held by other pods, so workers can claim distinct rows without waiting on those row locks. The query still takes locks. Plan recovery for abandoned claims.',
     checks: [
       {
         id: 'pg-order-limit',
@@ -140,7 +140,7 @@ RETURNING o.*;`,
 ON orders (tenant_id, created_at DESC)
 INCLUDE (total_cents)
 WHERE status = 'OPEN';`,
-    explanation: 'Combining `CONCURRENTLY` (no write lock), `INCLUDE (total_cents)` (Index-Only Scan payload), and `WHERE status = \'OPEN\'` (partial index) creates a compact, high-speed production index safely.',
+    explanation: 'Combining `CONCURRENTLY` (permits normal writes but still takes a table lock), `INCLUDE (total_cents)` (Index-Only Scan payload), and `WHERE status = \'OPEN\'` (partial index) creates a compact, high-speed production index safely.',
     checks: [
       {
         id: 'idx-concurrently',
@@ -148,7 +148,7 @@ WHERE status = 'OPEN';`,
         pattern: 'CREATE\\s+INDEX\\s+CONCURRENTLY\\s+idx_orders_open_tenant',
         flags: 'i',
         required: true,
-        errorHint: 'Use `CREATE INDEX CONCURRENTLY idx_orders_open_tenant` so production writes are not blocked.',
+        errorHint: 'Use `CREATE INDEX CONCURRENTLY idx_orders_open_tenant` to allow concurrent inserts, updates, and deletes.',
       },
       {
         id: 'idx-cols',
@@ -183,33 +183,42 @@ WHERE status = 'OPEN';`,
     title: 'Spot the Bug: Java 21 Virtual Threads & Carrier Pinning',
     language: 'java',
     level: DifficultyLevel.Senior,
-    prompt: 'This Java 21 service runs on Virtual Threads (`spring.threads.virtual.enabled=true`). Under peak load, throughput collapses even though CPU usage is 12%. Diagnose the primary root cause.',
-    starterCode: `@Service
-public class RateLimitSyncService {
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    prompt: 'This Java 21 service runs on Virtual Threads (`spring.threads.virtual.enabled=true`). Calls to this singleton serialize during a load test despite low CPU use. Identify the lock-related problem and its additional effect on JDK 21 virtual threads.',
+    starterCode: `import java.io.IOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 
-    public synchronized QuotaSnapshot fetchQuota(String tenantId) throws Exception {
-        // Blocking network I/O inside synchronized monitor!
-        HttpResponse<String> res = httpClient.send(buildRequest(tenantId), BodyHandlers.ofString());
-        return parseSnapshot(res.body());
+public final class RateLimitSyncService {
+    private final HttpClient httpClient;
+
+    public RateLimitSyncService(HttpClient httpClient) {
+        this.httpClient = httpClient;
+    }
+
+    public synchronized HttpResponse<String> fetchQuota(HttpRequest request)
+            throws IOException, InterruptedException {
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }`,
-    solutionCode: `@Service
-public class RateLimitSyncService {
-    private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final ReentrantLock lock = new ReentrantLock();
+    solutionCode: `import java.io.IOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 
-    public QuotaSnapshot fetchQuota(String tenantId) throws Exception {
-        lock.lock();
-        try {
-            HttpResponse<String> res = httpClient.send(buildRequest(tenantId), BodyHandlers.ofString());
-            return parseSnapshot(res.body());
-        } finally {
-            lock.unlock();
-        }
+public final class RateLimitSyncService {
+    private final HttpClient httpClient;
+
+    public RateLimitSyncService(HttpClient httpClient) {
+        this.httpClient = httpClient;
+    }
+
+    public HttpResponse<String> fetchQuota(HttpRequest request)
+            throws IOException, InterruptedException {
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }`,
-    explanation: 'In Java 21–23, executing blocking I/O inside a `synchronized` block pins the virtual thread to its OS carrier thread, starving the ForkJoinPool carrier pool. Switching to `ReentrantLock` allows clean unmounting.',
+    explanation: 'This singleton has no shared mutable state to protect. Its monitor serializes all calls and an I/O wait while holding it can also pin a carrier on JDK 21. Removing the unnecessary lock addresses both problems. Use a separate concurrency limit if the downstream service needs one.',
     checks: [],
     bugOptions: [
       {
@@ -220,13 +229,13 @@ public class RateLimitSyncService {
       },
       {
         id: 'opt-pinning',
-        label: 'Blocking I/O inside `synchronized` pins the virtual thread to its OS carrier thread in Java 21.',
+        label: 'The shared monitor serializes requests, and blocking while holding it can pin a carrier on JDK 21.',
         isCorrect: true,
-        rationale: 'Correct! In Java 21–23, `synchronized` prevents continuation unmounting during blocking `httpClient.send()`. Replacing `synchronized` with `ReentrantLock` frees the carrier thread.',
+        rationale: 'The synchronized instance method lets only one request enter at a time. On JDK 21–23, the thread can also retain its carrier while parked inside the monitor. JDK 24 removes monitor-related pinning, but the lock still serializes calls.',
       },
       {
         id: 'opt-throws',
-        label: 'Declaring `throws Exception` forces Spring to fall back to platform threads.',
+        label: 'The checked throws clause makes Spring switch to platform threads.',
         isCorrect: false,
         rationale: 'Incorrect. Method exception signatures have no effect on virtual thread scheduling.',
       },
@@ -405,25 +414,25 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthFilter 
     title: 'Java 21 Sealed Interface & Exhaustive Record Pattern Switch',
     language: 'java',
     level: DifficultyLevel.Mid,
-    prompt: 'Define a `sealed interface PaymentStatus` permitting `Paid` and `Failed` records, then implement an exhaustive `switch` expression (without a `default` branch) using record deconstruction patterns.',
+    prompt: 'Complete formatMessage inside the sealed PaymentStatus interface. Return an exhaustive switch expression that deconstructs both permitted records without a default branch.',
     starterCode: `public sealed interface PaymentStatus permits PaymentStatus.Paid, PaymentStatus.Failed {
     record Paid(String receiptId) implements PaymentStatus {}
     record Failed(String errorCode) implements PaymentStatus {}
-}
 
-public static String formatMessage(PaymentStatus status) {
-    // TODO: Exhaustive switch with record pattern matching (no default branch)
+    static String formatMessage(PaymentStatus status) {
+        // TODO: Return an exhaustive switch over status.
+    }
 }`,
     solutionCode: `public sealed interface PaymentStatus permits PaymentStatus.Paid, PaymentStatus.Failed {
     record Paid(String receiptId) implements PaymentStatus {}
     record Failed(String errorCode) implements PaymentStatus {}
-}
 
-public static String formatMessage(PaymentStatus status) {
-    return switch (status) {
-        case PaymentStatus.Paid(var receiptId) -> "Paid: " + receiptId;
-        case PaymentStatus.Failed(var errorCode) -> "Failed: " + errorCode;
-    };
+    static String formatMessage(PaymentStatus status) {
+        return switch (status) {
+            case Paid(var receiptId) -> "Paid: " + receiptId;
+            case Failed(var errorCode) -> "Failed: " + errorCode;
+        };
+    }
 }`,
     explanation: 'Sealed hierarchies let the Java 21 compiler prove exhaustiveness in `switch` expressions while deconstructing record components inline.',
     checks: [
@@ -440,6 +449,13 @@ public static String formatMessage(PaymentStatus status) {
         pattern: 'case\\s+(PaymentStatus\\.)?Paid\\s*\\(',
         required: true,
         errorHint: 'Match `case PaymentStatus.Paid(var receiptId) -> ...`.',
+      },
+      {
+        id: 'java-failed-pattern',
+        description: 'Deconstructs PaymentStatus.Failed record pattern',
+        pattern: 'case\\s+(PaymentStatus\\.)?Failed\\s*\\(',
+        required: true,
+        errorHint: 'Match `case Failed(var errorCode) -> ...`.',
       },
       {
         id: 'java-no-default',
@@ -468,7 +484,7 @@ fun <T : Any> RestClient.fetchTyped(uri: String): T {
         .retrieve()
         .body(T::class.java)
         ?: throw IllegalStateException("Empty response from $uri")`,
-    explanation: 'Normally JVM generics erase `T` at runtime, making `T::class.java` illegal. Marking the function `inline` and type parameter `reified` substitutes the concrete type at every call site.',
+    explanation: 'Normally JVM generics erase `T` at runtime, making `T::class.java` illegal. An inline reified parameter lets this helper obtain the class for a plain DTO. T::class.java does not preserve nested generic arguments such as the element type of List<UserDto>. Use a ParameterizedTypeReference for those.',
     checks: [
       {
         id: 'kt-inline',
@@ -511,7 +527,7 @@ FROM orders
 WHERE (created_at, id) < (:cursorTs, :cursorId)
 ORDER BY created_at DESC, id DESC
 LIMIT 20;`,
-    explanation: 'Row-value tuple comparisons `(created_at, id) < (:cursorTs, :cursorId)` leverage a composite B-Tree index `(created_at DESC, id DESC)` to seek in O(log N) time with deterministic tie-breaking on `id`.',
+    explanation: 'Row-value tuple comparisons `(created_at, id) < (:cursorTs, :cursorId)` leverage a composite B-Tree index `(created_at DESC, id DESC)` when the planner chooses it. With non-null created_at and a unique id, the order has a deterministic tie-breaker. The query avoids scanning a deep OFFSET.',
     checks: [
       {
         id: 'ks-tuple',

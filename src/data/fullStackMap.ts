@@ -9,9 +9,9 @@ export const FULL_STACK_LAYERS: FullStackLayerNode[] = [
     latencyBudget: '0–15 ms UI state',
     theoreticalRole: 'Maintains optimistic UI cache, validates user input locally, and attaches correlation/idempotency headers before network dispatch.',
     practicalResponsibilities: [
-      'Send `Idempotency-Key: <uuid>` on every mutating POST checkout/payment action so retries never double-charge.',
+      'Send `Idempotency-Key: <uuid>` for each logical checkout or payment. Reuse it for retries. The server must enforce the key atomically and handle mismatched payloads.',
       'Consume Cursor/Keyset pagination tokens (`nextCursor`) instead of page offsets for infinitely scrolling tables.',
-      'Handle RFC 7807 `ProblemDetail` payloads (`status`, `detail`, `errors`) deterministically in typed fetch wrappers.',
+      'Handle RFC 9457 `ProblemDetail` payloads (`status`, `detail`, `errors`) deterministically in typed fetch wrappers.',
     ],
     failureMode: 'Double-submitting forms on flaky mobile networks or storing JWTs in `localStorage` vulnerable to XSS.',
     interviewCheck: 'How do you synchronize optimistic React updates with Spring Boot optimistic locking (`@Version` 409 Conflict)?',
@@ -45,7 +45,7 @@ export const FULL_STACK_LAYERS: FullStackLayerNode[] = [
       'Clear `SecurityContextHolder` after request completion and avoid double-registering servlet filters.',
     ],
     failureMode: 'Permitting preflight `OPTIONS` failure or returning 500 stack traces instead of 401/403.',
-    interviewCheck: 'Why does `OncePerRequestFilter` run twice if annotated with `@Component` AND passed to `addFilterBefore`?',
+    interviewCheck: 'Why can a filter registered both with the servlet container and Spring Security run in the wrong order or more than once?',
     codePreview: {
       label: 'Java — Stateless Security Filter',
       language: 'java',
@@ -58,19 +58,19 @@ export const FULL_STACK_LAYERS: FullStackLayerNode[] = [
   {
     id: 'fs-controller',
     stepNumber: '03',
-    layerName: 'Controller, Validation & RFC 7807',
+    layerName: 'Controller, Validation & RFC 9457',
     technologies: ['Spring MVC / WebFlux', 'Java Records / Kotlin DTOs', 'Bean Validation', 'ProblemDetail'],
     latencyBudget: '1–2 ms JSON serde',
     theoreticalRole: 'Deserializes HTTP payloads into immutable boundary DTOs, enforces schema constraints (`@Valid`), and maps domain exceptions to HTTP semantics.',
     practicalResponsibilities: [
       'Never expose JPA `@Entity` classes directly in `@RestController` signatures (prevents mass-assignment & lazy serialization bugs).',
-      'Use `@RestControllerAdvice` extending `ResponseEntityExceptionHandler` to emit standardized RFC 7807 `ProblemDetail` JSON.',
+      'Use `@RestControllerAdvice` extending `ResponseEntityExceptionHandler` to emit standardized RFC 9457 `ProblemDetail` JSON.',
       'Propagate `traceparent` / `X-Request-Id` into SLF4J MDC for end-to-end log correlation.',
     ],
     failureMode: 'Leaving `spring.jpa.open-in-view=true` enabled so Jackson triggers N+1 SQL queries while serializing JSON.',
     interviewCheck: 'Why should `spring.jpa.open-in-view` always be `false` in production APIs?',
     codePreview: {
-      label: 'Java — RFC 7807 Controller Advice',
+      label: 'Java — RFC 9457 Controller Advice',
       language: 'java',
       code: `@RestControllerAdvice
 public class ApiExceptionHandler {
@@ -115,9 +115,9 @@ txTemplate.execute {
     latencyBudget: '<1 ms pool checkout',
     theoreticalRole: 'Multiplexes high-concurrency application threads onto a right-sized set of persistent TCP sockets to PostgreSQL.',
     practicalResponsibilities: [
-      'Size HikariCP conservatively (`(cores * 2) + spindles`, typically 10–20 per service) and monitor `hikaricp.connections.pending`.',
+      'Size HikariCP against measured database capacity and the total number of application replicas. Monitor connection wait time and hikaricp.connections.pending.',
       'Set `leakDetectionThreshold` in staging to catch unreleased connections.',
-      'Ensure Java 21 virtual threads do not pin inside `synchronized` blocks during JDBC calls (prefer `ReentrantLock` or upgrade JDBC driver).',
+      'Measure Java 21 pinning on the actual JDBC path. Move slow work outside application monitors when possible. JDK 24 removes monitor pinning, but database pool capacity and native blocking still matter.',
     ],
     failureMode: 'Pool exhaustion caused by slow queries or nested `REQUIRES_NEW` holding two connections per request.',
     interviewCheck: 'Why does raising `maximumPoolSize` from 15 to 150 typically decrease PostgreSQL throughput?',
@@ -139,7 +139,7 @@ txTemplate.execute {
     layerName: 'PostgreSQL Engine, MVCC & Indexes',
     technologies: ['PostgreSQL 16', 'MVCC (xmin/xmax)', 'B-Tree / GIN / BRIN', 'Flyway + Testcontainers'],
     latencyBudget: '1–10 ms SQL execution',
-    theoreticalRole: 'Executes relational queries against MVCC heap pages, guarantees ACID durability via WAL (`fsync`), and streams changes for CDC.',
+    theoreticalRole: 'Executes relational queries against MVCC heap pages, uses WAL for crash recovery and durability under the configured commit settings, and streams changes for CDC.',
     practicalResponsibilities: [
       'Use `CREATE INDEX CONCURRENTLY`, partial indexes, and `INCLUDE` covering columns verified via `EXPLAIN (ANALYZE, BUFFERS)`.',
       'Use `SELECT ... FOR UPDATE SKIP LOCKED` for horizontal job/outbox workers.',

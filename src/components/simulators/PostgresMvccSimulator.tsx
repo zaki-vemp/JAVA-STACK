@@ -144,7 +144,7 @@ export function PostgresMvccSimulator() {
                           ? 'Live Tuple'
                           : tuple.status === 'uncommitted'
                             ? 'Uncommitted (xid 202)'
-                            : 'Dead (Vacuumable)'}
+                            : 'Old (may remain visible)'}
                       </span>
                     </td>
                   </tr>

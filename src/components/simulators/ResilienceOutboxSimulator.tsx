@@ -18,6 +18,10 @@ export function ResilienceOutboxSimulator() {
 
   return (
     <div className="space-y-4">
+      <p className="text-sm text-neutral-600 dark:text-zinc-300">
+        This model uses four calls as its minimum and two successful probes to recover.
+        In Resilience4j, probe limits and thresholds are configurable. By default a call triggers the transition after cooldown.
+      </p>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-y border-neutral-200 py-3.5 dark:border-zinc-800">
         <div className="flex flex-wrap items-center gap-2">
           <button

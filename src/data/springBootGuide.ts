@@ -20,7 +20,7 @@ export const SPRING_BOOT_ANNOTATIONS: SpringAnnotationReference[] = [
     annotation: '@RestController',
     stereotypeOrLayer: 'Web / API Layer',
     runtimeBehavior:
-      'Combines @Controller + @ResponseBody; DispatcherServlet serializes return values directly to JSON via Jackson HttpMessageConverter.',
+      'Combines @Controller and @ResponseBody. Spring MVC selects an HttpMessageConverter for the response type and negotiated media type, commonly Jackson for JSON.',
     interviewRule:
       'Never inject Repositories directly into Controllers or expose JPA @Entity classes in HTTP payloads.',
   },
@@ -424,12 +424,12 @@ export const SPRING_BOOT_CHAPTERS: SpringBootChapter[] = [
     ],
     theoryParagraphs: [
       'At the heart of Spring Boot sits Spring Framework’s Inversion of Control (IoC) container (`ApplicationContext`). Instead of your classes instantiating dependencies with `new`, the container reads class metadata (`BeanDefinition`s), resolves the dependency DAG, instantiates beans (default scope: `singleton` per `ApplicationContext`), and wires them via constructor injection.',
-      'Spring Boot removes boilerplate XML/Java config through Auto-Configuration. Every `spring-boot-starter-*` dependency brings curated libraries plus `@AutoConfiguration` classes listed in `AutoConfiguration.imports`. Each auto-config uses `@ConditionalOnClass` (is the library on the classpath?), `@ConditionalOnMissingBean` (did the user already define a custom bean?), and `@ConditionalOnProperty` so your explicit `@Bean` overrides Spring Boot’s defaults without conflict.',
-      'Understanding `BeanPostProcessor` is the key to senior Spring interviews: annotations like `@Transactional` and `@Async` do nothing by themselves—they are activated by `BeanPostProcessor`s during step 4 of bean initialization, returning a CGLIB subclass proxy instead of the raw instance.',
+      'Spring Boot removes boilerplate XML/Java config through Auto-Configuration. A starter groups dependencies. Auto-configuration is a separate mechanism that imports candidate classes from AutoConfiguration.imports. Conditions can check the classpath, properties, or existing beans. A custom bean takes precedence only when the relevant auto-configuration is designed to back off.',
+      'Understanding `BeanPostProcessor` is the key to senior Spring interviews: annotations like `@Transactional` and `@Async` do nothing by themselves—they are activated by `BeanPostProcessor`s during step 4 of bean initialization, when their infrastructure is enabled. In proxy mode the resulting proxy may be a JDK interface proxy or a class-based proxy, depending on configuration.',
     ],
     architectureRules: [
       'Always prefer single-constructor injection with `private final` fields—never use field `@Autowired` (which hides coupling and complicates unit tests).',
-      'Custom `@Bean` definitions automatically back off default Boot beans because Boot guards defaults with `@ConditionalOnMissingBean`.',
+      'Check the relevant auto-configuration condition before assuming a custom bean replaces a default.',
       'Use `@ConfigurationProperties` with Java 21 `record` + `@Validated` to fail fast on invalid configuration at boot time.',
     ],
     codeExamples: [
@@ -590,7 +590,7 @@ class ArchitectureRulesTest {
   {
     id: 'sb-web-mvc',
     order: '03',
-    title: 'Spring Web MVC, Bean Validation & RFC 7807 ProblemDetail',
+    title: 'Spring Web MVC, Bean Validation & RFC 9457 ProblemDetail',
     subtitle:
       'Trace every step from incoming TCP/HTTP bytes through Filters, DispatcherServlet, Jackson, Bean Validation, and global exception handling.',
     category: 'Web & APIs',
@@ -731,8 +731,8 @@ public class OrderController {
     ],
     theoryParagraphs: [
       'Spring Data JPA sits atop Hibernate (`EntityManager`). Within an active `@Transactional` method, loaded entities become **Managed** inside the transaction-scoped `PersistenceContext` (1st-level cache). When you mutate a managed entity’s field (`order.markPaid()`), you do not even need to call `save()` again—at transaction commit, Hibernate performs **dirty checking** against the load-time snapshot and issues an `UPDATE`.',
-      'By default, Spring Boot enables `spring.jpa.open-in-view=true` (OSIV), keeping the Hibernate session and database connection open during HTTP JSON serialization. In production APIs, OSIV is a silent killer: Jackson traversing a `@OneToMany` field triggers **N+1 lazy queries** outside your service transaction while holding a HikariCP connection idle during slow network writes.',
-      'Always set `spring.jpa.open-in-view=false`. When a read endpoint needs parent + children, fetch them in 1 SQL query using `@EntityGraph` or `JOIN FETCH`. When displaying lists or summaries, fetch a **DTO / Interface Projection** directly in JPQL, and always use **keyset pagination** (`WHERE (created_at, id) < (...)`) instead of deep `OFFSET` pages.',
+      'By default, Spring Boot enables `spring.jpa.open-in-view=true` (OSIV), binding an EntityManager for the web request. This can allow lazy queries after the service transaction, including during JSON serialization. A connection is not necessarily held throughout the request. Its checkout duration depends on the provider and connection handling.',
+      'Always set `spring.jpa.open-in-view=false`. Choose a fetch plan for the endpoint. A fetch join can load related rows, while an entity graph specifies attributes to fetch without guaranteeing a single SQL query. When displaying lists or summaries, fetch a **DTO / Interface Projection** directly in JPQL, and always use **keyset pagination** (`WHERE (created_at, id) < (...)`) instead of deep `OFFSET` pages.',
     ],
     architectureRules: [
       'Always set `spring.jpa.open-in-view=false` in `application.yml` so accidental lazy fetches fail loudly in dev/tests.',
@@ -779,7 +779,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
       {
         title: 'Using `JOIN FETCH` Together with `Pageable`',
         symptom:
-          'Hibernate logs `HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory!` and loads the entire table into JVM RAM.',
+          'Hibernate logs `HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory!` and may load all matching joined rows into memory before paginating.',
         rootCause:
           'SQL joins multiply parent rows per child, making SQL `LIMIT/OFFSET` inaccurate for parent counts.',
         fix:
@@ -831,13 +831,13 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
       },
     ],
     theoryParagraphs: [
-      'Spring Boot wires transaction management automatically via `TransactionInterceptor` and CGLIB subclass proxies. Because interception happens at the proxy boundary, **internal `this.method()` calls bypass `@Transactional`, `@Async`, and `@Cacheable` completely**. Always split cross-boundary methods (like `REQUIRES_NEW` audit logs) into a dedicated collaborator bean.',
-      'With **Java 21 + Spring Boot 3.2+**, setting `spring.threads.virtual.enabled=true` configures Tomcat and `@Async` (`SimpleAsyncTaskExecutor`) to run every request on lightweight **Virtual Threads** instead of a fixed 200-thread OS pool. That means clean, readable synchronous Spring MVC + JDBC code scales to thousands of concurrent slow I/O calls—provided you replace `synchronized` blocks around I/O with `ReentrantLock` to avoid carrier thread pinning.',
+      'When the applicable transaction auto-configuration is active, Spring Boot enables declarative transaction management. In proxy mode, a TransactionInterceptor applies at a JDK or class-based proxy boundary. Because interception happens at the proxy boundary, **internal `this.method()` calls bypass `@Transactional`, `@Async`, and `@Cacheable` completely**. Always split cross-boundary methods (like `REQUIRES_NEW` audit logs) into a dedicated collaborator bean.',
+      'With **Java 21 + Spring Boot 3.2+**, spring.threads.virtual.enabled=true can configure supported embedded servers and Boot’s auto-configured task executor. Async annotation processing must be enabled, and a custom executor can change what @Async uses. Virtual threads do not expand the database connection pool. On JDK 21, measure pinning. JDK 24 removes monitor-related pinning.',
       'For distributed scheduled jobs (`@Scheduled`), remember multiple Kubernetes pods will all fire the cron job simultaneously unless guarded by a distributed lock like **ShedLock** backed by PostgreSQL.',
     ],
     architectureRules: [
-      'Always specify `rollbackFor = Exception.class` on write transactions so checked exceptions cannot silently leave partial commits.',
-      'When using `Propagation.REQUIRES_NEW`, size HikariCP carefully (`pool >= concurrent * 2`) to prevent self-deadlock.',
+      'By default, unchecked exceptions and errors trigger rollback. Declare an appropriate rollback rule for checked exceptions that should also roll back the transaction.',
+      'When using `Propagation.REQUIRES_NEW`, allow for both the suspended outer transaction and each active inner transaction. Spring’s guidance for a single level is to size the pool above the number of concurrent threads using it. Deeper nesting and other consumers require their own capacity analysis.',
       'Trigger `@Async` side effects (emails, webhooks) only AFTER commit via `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`.',
     ],
     codeExamples: [
@@ -862,6 +862,7 @@ public class OrderService {
     }
 }
 
+// Enable async support with @EnableAsync on a configuration class.
 @Component
 public class OrderNotificationListener {
     // Runs ONLY if the DB transaction actually committed—never fires on rollback!
@@ -881,7 +882,7 @@ public class OrderNotificationListener {
         rootCause:
           'The Kafka send succeeded while the `@Transactional` method was still open (or later rolled back).',
         fix:
-          'Use the Transactional Outbox pattern for guaranteed delivery, or `@TransactionalEventListener(phase = AFTER_COMMIT)` for best-effort side effects.',
+          'Use a durable outbox with a retried relay for messages that must survive restarts. Use an AFTER_COMMIT listener for best-effort side effects. A crash after commit can lose the callback.',
       },
     ],
     linkedDrillId: 'drill-spring-transactional',
@@ -924,8 +925,8 @@ public class OrderNotificationListener {
     ],
     theoryParagraphs: [
       'Spring Boot loads configuration in strict precedence order: OS environment variables and CLI arguments override `application-{profile}.yml`, which overrides base `application.yml`. Never commit database passwords or JWT signing keys to YAML—inject them via environment variables or secret mounts.',
-      '`spring-boot-starter-actuator` exposes `/actuator/health/readiness` and `/actuator/health/liveness`. When `management.endpoint.health.probes.enabled=true`, Spring Boot separates `LivenessState` (is the JVM event loop alive?) from `ReadinessState` (are PostgreSQL/Redis healthy and is shutdown not yet triggered?).',
-      'On deploy (`SIGTERM`), enabling `server.shutdown=graceful` switches Readiness to `REFUSING_TRAFFIC` immediately, drains active HTTP requests before tearing down the `ApplicationContext`, and prevents mid-flight `502 Bad Gateway` errors.',
+      '`spring-boot-starter-actuator` exposes `/actuator/health/readiness` and `/actuator/health/liveness`. When `management.endpoint.health.probes.enabled=true`, Spring Boot exposes application availability states. Liveness indicates whether the app should be restarted and readiness indicates whether it should receive traffic. PostgreSQL and Redis are not included in these probe groups by default.',
+      'On deploy (`SIGTERM`), enabling `server.shutdown=graceful` makes the application refuse new traffic and gives active requests a bounded time to finish. Load-balancer propagation and termination timing can still result in failed requests.',
     ],
     architectureRules: [
       'Never expose `/actuator/env` or `/actuator/heapdump` publicly without authentication—expose only `health,info,prometheus` on internal management ports.',

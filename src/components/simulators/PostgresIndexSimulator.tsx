@@ -21,12 +21,12 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     querySql: `SELECT total_cents, currency FROM orders\nWHERE tenant_id = $1 AND status = 'OPEN'\nORDER BY created_at DESC LIMIT 20;`,
     recommendedIndex: `CREATE INDEX CONCURRENTLY idx_orders_open_tenant\nON orders (tenant_id, created_at DESC)\nINCLUDE (total_cents, currency)\nWHERE status = 'OPEN';`,
     indexType: 'Partial + Covering B-Tree',
-    scanNode: 'Index Only Scan Backward using idx_orders_open_tenant',
+    scanNode: 'Index Only Scan using idx_orders_open_tenant',
     buffersHit: 'shared hit=4 (0 heap fetches)',
     latency: '0.18 ms',
     indexSize: '14 MB (vs 420 MB full B-Tree)',
     whyItWins:
-      "Filtering `WHERE status = 'OPEN'` shrinks the index by 95%, while `INCLUDE(total_cents, currency)` satisfies the SELECT list straight from leaf pages.",
+      "The partial predicate keeps only OPEN rows. INCLUDE supplies the selected columns. PostgreSQL may still visit heap pages that are not marked all-visible.",
   },
   {
     id: 'gin-jsonb',
@@ -39,7 +39,7 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     latency: '1.15 ms',
     indexSize: '88 MB',
     whyItWins:
-      'Standard B-Tree cannot index arbitrary nested JSON keys. `jsonb_path_ops` hashes full key-value paths for fast `@>` containment queries at ~40% smaller footprint than default `jsonb_ops`.',
+      'A regular B-tree does not support JSONB containment. jsonb_path_ops stores hashes combining values with their paths and often produces a smaller index than jsonb_ops. It does not support key-existence operators.',
   },
   {
     id: 'brin-timeseries',
@@ -52,7 +52,7 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     latency: '2.40 ms',
     indexSize: '48 KB (vs 2.1 GB B-Tree)',
     whyItWins:
-      'Because `audit_logs` is append-only, `created_at` correlates tightly with physical heap page order. BRIN stores only min/max per 64 pages—cutting index RAM and write overhead by 99%.',
+      'This example assumes created_at follows physical insertion order. A min/max BRIN with 64 pages per range can skip unrelated ranges but still rechecks rows from selected ranges.',
   },
 ];
 
@@ -62,6 +62,9 @@ export function PostgresIndexSimulator() {
 
   return (
     <div className="space-y-4">
+      <p className="text-sm text-neutral-600 dark:text-zinc-300">
+        The plans and numbers below illustrate possible outcomes. PostgreSQL chooses the actual plan from your data and settings.
+      </p>
       <div className="border-y border-neutral-200 py-3.5 dark:border-zinc-800">
         <div
           className="flex flex-wrap gap-1 rounded-md bg-neutral-100 p-1 dark:bg-zinc-950 w-fit max-w-full"
@@ -92,7 +95,7 @@ export function PostgresIndexSimulator() {
             {active.querySql}
           </pre>
           <div className="border-t border-zinc-800 pt-3.5 text-zinc-400 font-sans text-xs font-medium">
-            Optimal DDL Index
+            Candidate index
           </div>
           <pre className="whitespace-pre-wrap break-words leading-6 text-emerald-300">
             {active.recommendedIndex}
