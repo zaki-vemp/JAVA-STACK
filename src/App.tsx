@@ -300,6 +300,7 @@ export default function App() {
         <Suspense fallback={null}>
           <QuestionImportDialog
             existingQuestions={questions}
+            savedQuestions={visibleImports}
             onImport={importQuestions}
             onClose={() => setImportOpen(false)}
           />

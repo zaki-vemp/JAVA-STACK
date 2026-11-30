@@ -6,6 +6,7 @@ import { TRACK_LABELS } from '../utils/studyProgress';
 
 interface QuestionImportDialogProps {
   existingQuestions: readonly InterviewQuestion[];
+  savedQuestions: readonly InterviewQuestion[];
   onImport: (questions: InterviewQuestion[]) => Promise<void>;
   onClose: () => void;
 }
@@ -25,7 +26,9 @@ const TEMPLATE_URL = `data:application/json;charset=utf-8,${encodeURIComponent(J
 const buttonStyle = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-semibold transition hover:-translate-y-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:pointer-events-none disabled:opacity-45';
 const outlineStyle = 'border border-stone-300 text-stone-800 hover:bg-stone-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
 
-export function QuestionImportDialog({ existingQuestions, onImport, onClose }: QuestionImportDialogProps) {
+export function QuestionImportDialog({
+  existingQuestions, savedQuestions, onImport, onClose,
+}: QuestionImportDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const fileRead = useRef(0);
@@ -87,6 +90,16 @@ export function QuestionImportDialog({ existingQuestions, onImport, onClose }: Q
     onClose();
   };
 
+  function downloadSavedQuestions() {
+    const file = new Blob([JSON.stringify(savedQuestions, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'stackatlas-imported-questions.json';
+    download.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const readyCount = preview?.questions.length ?? 0;
   const issueCount = preview?.issues.length ?? 0;
   const importLabel = `Import ${readyCount.toLocaleString()} ${readyCount === 1 ? 'question' : 'questions'}`;
@@ -137,6 +150,12 @@ export function QuestionImportDialog({ existingQuestions, onImport, onClose }: Q
               <Download size={17} aria-hidden="true" />
               Download template
             </a>
+            {savedQuestions.length > 0 && (
+              <button type="button" onClick={downloadSavedQuestions} className={`${buttonStyle} ${outlineStyle}`}>
+                <Download size={17} aria-hidden="true" />
+                Download imported questions
+              </button>
+            )}
           </div>
 
           <div>
