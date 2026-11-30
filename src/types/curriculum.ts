@@ -28,6 +28,7 @@ export enum MasteryStatus {
 }
 
 export enum AppSection {
+  Overview = 'overview',
   Architecture = 'architecture',
   SpringBoot = 'spring-boot',
   InterviewBank = 'interview-bank',

@@ -122,7 +122,7 @@ export function DocumentationView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter lessons..."
-            className="w-full min-h-[38px] rounded-md border border-neutral-200 bg-neutral-50/70 py-1.5 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-teal-700 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-teal-400"
+            className="w-full min-h-[38px] rounded-md border border-neutral-200 bg-neutral-50/70 py-1.5 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-teal-700 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-teal-400"
           />
         </div>
 

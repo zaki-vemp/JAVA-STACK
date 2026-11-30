@@ -461,7 +461,7 @@ export function SyntaxStudioView({
                   spellCheck={false}
                   wrap="off"
                   rows={Math.max(14, lineCount)}
-                  className="w-full min-w-0 resize-y overflow-x-auto whitespace-pre bg-[#111317] p-4 text-zinc-100 focus:outline-none leading-6 font-mono"
+                  className="w-full min-w-0 resize-y overflow-x-auto whitespace-pre bg-[#111317] p-4 text-zinc-100 leading-6 font-mono"
                 />
               </div>
             </div>

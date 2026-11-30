@@ -24,46 +24,57 @@ import { InlineProse } from './InlineProse';
 interface InterviewBankViewProps {
   questions: InterviewQuestion[];
   progress: StudyProgressState;
+  importedIds: ReadonlySet<string>;
+  startWithImported: boolean;
   initialTrackFilter: TechTrack | 'all';
   onUpdateQuestionStatus: (questionId: string, status: MasteryStatus) => void;
 }
 
 type StudyMode = 'focus' | 'list';
+const PAGE_SIZE = 12;
 
 export function InterviewBankView({
   questions,
   progress,
+  importedIds,
+  startWithImported,
   initialTrackFilter,
   onUpdateQuestionStatus,
 }: InterviewBankViewProps) {
-  const [studyMode, setStudyMode] = useState<StudyMode>('focus');
+  const [studyMode, setStudyMode] = useState<StudyMode>('list');
   const [trackFilter, setTrackFilter] = useState<TechTrack | 'all'>(initialTrackFilter);
   const [levelFilter, setLevelFilter] = useState<DifficultyLevel | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<MasteryStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [importedOnly, setImportedOnly] = useState(startWithImported);
+  const [page, setPage] = useState(0);
   const [focusIndex, setFocusIndex] = useState(0);
-  const [focusAnswerOpen, setFocusAnswerOpen] = useState(false);
+  const [openAnswerId, setOpenAnswerId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const filtered = useMemo(
     () =>
-      filterInterviewQuestions(questions, {
+      filterInterviewQuestions(importedOnly ? questions.filter((question) => importedIds.has(question.id)) : questions, {
         track: trackFilter,
         level: levelFilter,
         status: statusFilter,
         query: searchQuery,
         progress,
       }),
-    [questions, trackFilter, levelFilter, statusFilter, searchQuery, progress]
+    [questions, importedIds, importedOnly, trackFilter, levelFilter, statusFilter, searchQuery, progress]
   );
 
   useEffect(() => {
     setFocusIndex(0);
-    setFocusAnswerOpen(false);
-  }, [trackFilter, levelFilter, statusFilter, searchQuery]);
+    setOpenAnswerId(null);
+    setPage(0);
+  }, [trackFilter, levelFilter, statusFilter, searchQuery, importedOnly]);
 
   const safeIndex = Math.min(focusIndex, Math.max(0, filtered.length - 1));
   const currentCard = filtered[safeIndex];
+  const focusAnswerOpen = currentCard != null && currentCard.id === openAnswerId;
+  const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
+  const visiblePage = Math.min(page, lastPage);
 
   const masteredCount = questions.filter(
     (q) => progress.questionStatus[q.id] === MasteryStatus.Mastered
@@ -81,11 +92,12 @@ export function InterviewBankView({
     setLevelFilter('all');
     setStatusFilter('all');
     setSearchQuery('');
+    setImportedOnly(false);
   };
 
   const goToFocusCard = (nextIdx: number) => {
     setFocusIndex(nextIdx);
-    setFocusAnswerOpen(false);
+    setOpenAnswerId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -142,7 +154,7 @@ export function InterviewBankView({
   );
 
   return (
-    <div className="divide-y divide-neutral-200 dark:divide-zinc-800">
+    <div className="divide-y divide-neutral-200 [overflow-wrap:anywhere] dark:divide-zinc-800">
       {/* Flush Header & Filter Controls */}
       <div data-enter className="px-5 py-6 sm:px-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -151,10 +163,10 @@ export function InterviewBankView({
               className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-zinc-50 tracking-tight"
               style={{ textWrap: 'balance' }}
             >
-              Interview Question Bank
+              Interview question bank
             </h1>
             <p className="text-sm text-neutral-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
-              Study one prompt at a time in Focus Mode or browse all 17 high-signal backend and full-stack questions.
+              Browse prompts and model answers, or practice one question at a time.
             </p>
           </div>
 
@@ -174,6 +186,7 @@ export function InterviewBankView({
             >
               <button
                 type="button"
+                aria-pressed={studyMode === 'focus'}
                 onClick={() => setStudyMode('focus')}
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studyMode === 'focus'
@@ -186,6 +199,7 @@ export function InterviewBankView({
               </button>
               <button
                 type="button"
+                aria-pressed={studyMode === 'list'}
                 onClick={() => setStudyMode('list')}
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studyMode === 'list'
@@ -194,7 +208,7 @@ export function InterviewBankView({
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
-                <span>Browse All</span>
+                <span>Browse list</span>
               </button>
             </div>
           </div>
@@ -211,8 +225,8 @@ export function InterviewBankView({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search MVCC, @Transactional, Virtual Threads, Coroutines..."
-              className="w-full min-h-[42px] rounded-md border border-neutral-200 bg-neutral-50/70 py-2 pl-10 pr-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-teal-700 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-teal-400"
+              placeholder="Search questions and answers"
+              className="w-full min-h-11 rounded-md border border-neutral-200 bg-neutral-50/70 py-2 pl-10 pr-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-teal-700 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-teal-400"
             />
           </div>
 
@@ -224,7 +238,7 @@ export function InterviewBankView({
               id="level-filter-select"
               value={levelFilter}
               onChange={(e) => setLevelFilter(e.target.value as DifficultyLevel | 'all')}
-              className="min-h-[42px] rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700 focus:border-teal-700 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              className="min-h-11 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700 focus:border-teal-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
             >
               <option value="all">All Levels</option>
               {Object.values(DifficultyLevel).map((lvl) => (
@@ -241,7 +255,7 @@ export function InterviewBankView({
               id="status-filter-select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as MasteryStatus | 'all')}
-              className="min-h-[42px] rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700 focus:border-teal-700 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              className="min-h-11 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700 focus:border-teal-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
             >
               <option value="all">All Statuses</option>
               <option value={MasteryStatus.Unseen}>Unseen</option>
@@ -252,27 +266,29 @@ export function InterviewBankView({
         </div>
 
         <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+          className="flex flex-wrap items-center gap-2"
           role="group"
           aria-label="Filter interview questions by stack"
         >
           <button
             type="button"
+            aria-pressed={trackFilter === 'all'}
             onClick={() => setTrackFilter('all')}
-            className={`min-h-[38px] sm:min-h-[34px] rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-11 rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               trackFilter === 'all'
                 ? 'bg-neutral-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
             }`}
           >
-            All Stacks ({questions.length})
+            All tracks
           </button>
           {Object.values(TechTrack).map((track) => (
             <button
               key={track}
+              aria-pressed={trackFilter === track}
               type="button"
               onClick={() => setTrackFilter(track)}
-              className={`min-h-[38px] sm:min-h-[34px] rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-11 rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 trackFilter === track
                   ? 'bg-neutral-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
@@ -282,6 +298,12 @@ export function InterviewBankView({
             </button>
           ))}
         </div>
+        {importedIds.size > 0 && (
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-zinc-300">
+            <input type="checkbox" checked={importedOnly} onChange={(event) => setImportedOnly(event.target.checked)} />
+            Imported questions only
+          </label>
+        )}
       </div>
 
       {/* Content Area */}
@@ -365,7 +387,7 @@ export function InterviewBankView({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setFocusAnswerOpen(true)}
+                  onClick={() => setOpenAnswerId(currentCard.id)}
                   className="inline-flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white whitespace-nowrap shrink-0 transition-all duration-150"
                 >
                   <span>Reveal Model Answer</span>
@@ -405,7 +427,7 @@ export function InterviewBankView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFocusAnswerOpen(false)}
+                      onClick={() => setOpenAnswerId(null)}
                       className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -442,7 +464,20 @@ export function InterviewBankView({
       ) : (
         /* BROWSE ALL MODE: Flush Hairline Rows */
         <div className="divide-y divide-neutral-200 dark:divide-zinc-800">
-          {filtered.map((q) => {
+          <div className="bank-pagination" aria-label="Question pages">
+            <span role="status">Questions {visiblePage * PAGE_SIZE + 1}–{Math.min((visiblePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
+            {lastPage > 0 && (
+              <div className="bank-page-controls">
+                <button className="workspace-button" type="button" aria-label="Previous page" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>
+                  <ArrowLeft size={16} aria-hidden="true" />
+                </button>
+                <button className="workspace-button" type="button" aria-label="Next page" disabled={visiblePage === lastPage} onClick={() => setPage(visiblePage + 1)}>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+          {filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE).map((q) => {
             const isOpen = !!expandedIds[q.id];
             const currentStatus = progress.questionStatus[q.id] ?? MasteryStatus.Unseen;
 
@@ -472,6 +507,7 @@ export function InterviewBankView({
                       <button
                         key={opt.status}
                         type="button"
+                        aria-pressed={currentStatus === opt.status}
                         onClick={() => onUpdateQuestionStatus(q.id, opt.status)}
                         className={`min-h-[34px] sm:min-h-[30px] rounded-sm px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                           currentStatus === opt.status
