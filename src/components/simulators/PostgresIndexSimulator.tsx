@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { InlineProse } from '../InlineProse';
 
 interface IndexScenario {
   id: string;
@@ -24,7 +25,8 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     buffersHit: 'shared hit=4 (0 heap fetches)',
     latency: '0.18 ms',
     indexSize: '14 MB (vs 420 MB full B-Tree)',
-    whyItWins: 'Filtering WHERE status = \'OPEN\' shrinks the index by 95%, while INCLUDE(total_cents, currency) satisfies the SELECT list straight from leaf pages.',
+    whyItWins:
+      "Filtering `WHERE status = 'OPEN'` shrinks the index by 95%, while `INCLUDE(total_cents, currency)` satisfies the SELECT list straight from leaf pages.",
   },
   {
     id: 'gin-jsonb',
@@ -36,7 +38,8 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     buffersHit: 'shared hit=28',
     latency: '1.15 ms',
     indexSize: '88 MB',
-    whyItWins: 'Standard B-Tree cannot index arbitrary nested JSON keys. `jsonb_path_ops` hashes full key-value paths for fast `@>` containment queries at ~40% smaller footprint than default `jsonb_ops`.',
+    whyItWins:
+      'Standard B-Tree cannot index arbitrary nested JSON keys. `jsonb_path_ops` hashes full key-value paths for fast `@>` containment queries at ~40% smaller footprint than default `jsonb_ops`.',
   },
   {
     id: 'brin-timeseries',
@@ -48,7 +51,8 @@ const INDEX_SCENARIOS: IndexScenario[] = [
     buffersHit: 'shared hit=190',
     latency: '2.40 ms',
     indexSize: '48 KB (vs 2.1 GB B-Tree)',
-    whyItWins: 'Because `audit_logs` is append-only, `created_at` correlates tightly with physical heap page order. BRIN stores only min/max per 64 pages—cutting index RAM & write overhead by 99%.',
+    whyItWins:
+      'Because `audit_logs` is append-only, `created_at` correlates tightly with physical heap page order. BRIN stores only min/max per 64 pages—cutting index RAM and write overhead by 99%.',
   },
 ];
 
@@ -58,61 +62,81 @@ export function PostgresIndexSimulator() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800 w-fit max-w-full" role="group" aria-label="PostgreSQL workload selector">
-        {INDEX_SCENARIOS.map((scenario) => (
-          <button
-            key={scenario.id}
-            type="button"
-            onClick={() => setSelectedId(scenario.id)}
-            className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-              scenario.id === active.id
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            {scenario.label}
-          </button>
-        ))}
+      <div className="border-y border-neutral-200 py-3.5 dark:border-zinc-800">
+        <div
+          className="flex flex-wrap gap-1 rounded-md bg-neutral-100 p-1 dark:bg-zinc-950 w-fit max-w-full"
+          role="group"
+          aria-label="PostgreSQL workload selector"
+        >
+          {INDEX_SCENARIOS.map((scenario) => (
+            <button
+              key={scenario.id}
+              type="button"
+              onClick={() => setSelectedId(scenario.id)}
+              className={`min-h-[44px] sm:min-h-[38px] rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                scenario.id === active.id
+                  ? 'bg-neutral-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-zinc-400 dark:hover:text-zinc-100'
+              }`}
+            >
+              {scenario.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg bg-slate-950 p-4 text-slate-100 font-mono text-xs space-y-3 min-w-0">
-          <div className="text-slate-400 uppercase tracking-wide text-[11px]">Target SQL Workload</div>
-          <pre className="whitespace-pre-wrap break-words leading-5 text-sky-200">{active.querySql}</pre>
-          <div className="border-t border-slate-800 pt-3 text-slate-400 uppercase tracking-wide text-[11px]">
+        <div className="rounded-md bg-[#111317] p-4 sm:p-5 text-zinc-100 font-mono text-xs space-y-3.5 min-w-0">
+          <div className="text-zinc-400 font-sans text-xs font-medium">Target SQL Workload</div>
+          <pre className="whitespace-pre-wrap break-words leading-6 text-teal-300">
+            {active.querySql}
+          </pre>
+          <div className="border-t border-zinc-800 pt-3.5 text-zinc-400 font-sans text-xs font-medium">
             Optimal DDL Index
           </div>
-          <pre className="whitespace-pre-wrap break-words leading-5 text-emerald-300">{active.recommendedIndex}</pre>
+          <pre className="whitespace-pre-wrap break-words leading-6 text-emerald-300">
+            {active.recommendedIndex}
+          </pre>
         </div>
 
-        <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-800/50 flex flex-col justify-between space-y-4 min-w-0">
+        <div className="rounded-md bg-neutral-50 p-4 sm:p-5 dark:bg-zinc-950/60 flex flex-col justify-between space-y-4 min-w-0">
           <div className="space-y-2.5 text-xs">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-700">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Access Method</span>
-              <span className="font-semibold text-slate-900 dark:text-slate-100 text-right">{active.indexType}</span>
+            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-2.5 dark:border-zinc-800">
+              <span className="text-neutral-500 dark:text-zinc-400 shrink-0">Access Method</span>
+              <span className="font-semibold text-neutral-950 dark:text-zinc-100 text-right">
+                {active.indexType}
+              </span>
             </div>
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-700">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Planner Node</span>
-              <span className="font-mono text-sky-700 dark:text-sky-400 text-right break-words">{active.scanNode}</span>
+            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-2.5 dark:border-zinc-800">
+              <span className="text-neutral-500 dark:text-zinc-400 shrink-0">Planner Node</span>
+              <span className="font-mono text-teal-800 dark:text-teal-300 text-right break-words">
+                {active.scanNode}
+              </span>
             </div>
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-700">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">EXPLAIN Buffers</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200 tabular-nums text-right">{active.buffersHit}</span>
+            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-2.5 dark:border-zinc-800">
+              <span className="text-neutral-500 dark:text-zinc-400 shrink-0">EXPLAIN Buffers</span>
+              <span className="font-mono text-neutral-800 dark:text-zinc-200 tabular-nums text-right">
+                {active.buffersHit}
+              </span>
             </div>
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-700">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Execution Time (50M rows)</span>
+            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-2.5 dark:border-zinc-800">
+              <span className="text-neutral-500 dark:text-zinc-400 shrink-0">
+                Execution Time (50M rows)
+              </span>
               <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums text-right">
                 {active.latency}
               </span>
             </div>
             <div className="flex items-start justify-between gap-3">
-              <span className="text-slate-500 dark:text-slate-400 shrink-0">Index Disk Footprint</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200 tabular-nums text-right">{active.indexSize}</span>
+              <span className="text-neutral-500 dark:text-zinc-400 shrink-0">Index Disk Footprint</span>
+              <span className="font-mono text-neutral-800 dark:text-zinc-200 tabular-nums text-right">
+                {active.indexSize}
+              </span>
             </div>
           </div>
 
-          <p className="border-t border-slate-200 pt-3 text-xs text-slate-700 leading-relaxed dark:border-slate-700 dark:text-slate-300">
-            {active.whyItWins}
+          <p className="border-t border-neutral-200 pt-3 text-xs sm:text-[13px] text-neutral-700 leading-relaxed dark:border-zinc-800 dark:text-zinc-300">
+            <InlineProse text={active.whyItWins} />
           </p>
         </div>
       </div>

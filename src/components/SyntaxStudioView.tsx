@@ -41,7 +41,7 @@ export function SyntaxStudioView({
   const [selectedBugOption, setSelectedBugOption] = useState<string | null>(null);
   const [bugEvaluated, setBugEvaluated] = useState<boolean>(false);
   const [showSolution, setShowSolution] = useState<boolean>(false);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
   const filteredDrills = useMemo(() => {
     if (trackFilter === 'all') return drills;
@@ -65,7 +65,7 @@ export function SyntaxStudioView({
 
   const handleSelectDrill = (id: string) => {
     onSelectDrill(id);
-    setMobileDrawerOpen(false);
+    setDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -113,35 +113,35 @@ export function SyntaxStudioView({
     }
   };
 
-  const lineCount = Math.max(8, codeDraft.split('\n').length);
+  const lineCount = Math.max(12, codeDraft.split('\n').length);
   const bugResult = bugEvaluated
     ? evaluateBugSelection(activeDrill, selectedBugOption)
     : null;
   const isSolved = solvedDrills.includes(activeDrill.id);
 
-  const renderDrillListControls = () => (
+  const renderDrillPickerList = () => (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter drills by track">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter drills by stack">
         <button
           type="button"
           onClick={() => setTrackFilter('all')}
-          className={`min-h-[36px] sm:min-h-[32px] rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+          className={`min-h-[36px] sm:min-h-[32px] rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
             trackFilter === 'all'
-              ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-              : 'bg-slate-200/70 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              ? 'bg-neutral-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80 dark:bg-zinc-800 dark:text-zinc-300'
           }`}
         >
-          All
+          All ({drills.length})
         </button>
         {Object.values(TechTrack).map((track) => (
           <button
             key={track}
             type="button"
             onClick={() => setTrackFilter(track)}
-            className={`min-h-[36px] sm:min-h-[32px] rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[36px] sm:min-h-[32px] rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               trackFilter === track
-                ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                : 'bg-slate-200/70 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                ? 'bg-neutral-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80 dark:bg-zinc-800 dark:text-zinc-300'
             }`}
           >
             {TRACK_LABELS[track]}
@@ -149,7 +149,7 @@ export function SyntaxStudioView({
         ))}
       </div>
 
-      <div className="divide-y divide-slate-200 dark:divide-slate-800 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {filteredDrills.map((drill) => {
           const selected = drill.id === activeDrill.id;
           const solved = solvedDrills.includes(drill.id);
@@ -158,20 +158,20 @@ export function SyntaxStudioView({
               key={drill.id}
               type="button"
               onClick={() => handleSelectDrill(drill.id)}
-              className={`w-full min-h-[48px] rounded-lg px-3 py-3 text-left transition-colors ${
+              className={`min-h-[56px] rounded-md border px-3.5 py-3 text-left transition-colors ${
                 selected
-                  ? 'bg-sky-50 text-slate-950 dark:bg-sky-950/45 dark:text-slate-50'
-                  : 'text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-slate-900'
+                  ? 'border-teal-600 bg-teal-50/70 text-neutral-950 dark:border-teal-400 dark:bg-teal-950/30 dark:text-zinc-50'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>
+              <div className="flex items-center justify-between gap-2 text-xs text-neutral-500 dark:text-zinc-400">
+                <span className="truncate">
                   {TRACK_LABELS[drill.track]} · {drill.mode === 'write' ? 'Write Syntax' : 'Spot the Bug'}
                 </span>
                 {solved && (
                   <CheckCircle2
                     aria-label="Solved"
-                    className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                    className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
                   />
                 )}
               </div>
@@ -186,363 +186,358 @@ export function SyntaxStudioView({
   );
 
   return (
-    <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
-      {/* Mobile Compact Drill Switcher */}
-      <div className="lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          aria-expanded={mobileDrawerOpen}
-          className="w-full min-h-[48px] flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left dark:border-slate-800 dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80"
-        >
+    <div className="divide-y divide-neutral-200 dark:divide-zinc-800">
+      {/* Flush Top Drill Control Bar */}
+      <div
+        data-enter
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 sm:px-6"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-expanded={drawerOpen}
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-2 rounded-md border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 whitespace-nowrap shrink-0 transition-all duration-150"
+          >
+            <span>Select Drill ({solvedDrills.length}/{drills.length})</span>
+            <ChevronDown className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+          </button>
+
           <div className="min-w-0">
-            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              Drill {activeIdx + 1} of {drills.length} · {solvedDrills.length} solved
+            <div className="text-[11px] font-mono text-neutral-500 dark:text-zinc-400 tabular-nums">
+              Drill {activeIdx + 1} of {drills.length} · {TRACK_LABELS[activeDrill.track]}
             </div>
-            <div className="text-sm font-semibold text-slate-950 dark:text-slate-50 truncate">
+            <div className="text-sm font-semibold text-neutral-950 dark:text-zinc-50 truncate">
               {activeDrill.title}
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-400 whitespace-nowrap shrink-0">
-            <span>Drills</span>
-            <ChevronDown className="h-4 w-4" />
-          </span>
-        </button>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!prevDrill}
+            onClick={() => prevDrill && handleSelectDrill(prevDrill.id)}
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 transition-all duration-150"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Previous Drill</span>
+          </button>
+          <button
+            type="button"
+            disabled={!nextDrill}
+            onClick={() => nextDrill && handleSelectDrill(nextDrill.id)}
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 transition-all duration-150"
+          >
+            <span>Next Drill</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
-      {/* Mobile Bottom Sheet Drill Drawer */}
-      {mobileDrawerOpen && (
+      {/* Drill Picker Dialog */}
+      {drawerOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Browse syntax drills"
-          className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end bg-slate-950/60 backdrop-blur-xs"
+          aria-label="Browse syntax and debugging drills"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 sm:p-4 backdrop-blur-xs"
         >
-          <div className="max-h-[85vh] flex flex-col rounded-t-3xl border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 shadow-2xl">
-            <div className="flex flex-col items-center pt-2.5 pb-1">
-              <div className="h-1.5 w-10 rounded-full bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
-            </div>
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-slate-800">
+          <div className="w-full sm:max-w-3xl max-h-[85vh] flex flex-col rounded-t-lg sm:rounded-lg border border-neutral-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4 dark:border-zinc-800">
               <div>
-                <h2 className="font-display text-base font-bold text-slate-950 dark:text-slate-50">
-                  Syntax & Code Review Drills
+                <h2 className="font-display text-base font-bold text-neutral-950 dark:text-zinc-50">
+                  Choose a Practice Drill
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {solvedDrills.length} of {drills.length} solved
+                <p className="text-xs text-neutral-500 dark:text-zinc-400 tabular-nums">
+                  {solvedDrills.length} of {drills.length} drills completed
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setMobileDrawerOpen(false)}
+                onClick={() => setDrawerOpen(false)}
                 aria-label="Close drill browser"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 text-neutral-600 hover:bg-neutral-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="overflow-y-auto p-4 pb-8">
-              {renderDrillListControls()}
-            </div>
+            <div className="overflow-y-auto p-5 pb-8">{renderDrillPickerList()}</div>
           </div>
         </div>
       )}
 
-      {/* Desktop Unboxed Drill List Sidebar */}
-      <aside aria-label="Syntax practice drills" className="hidden lg:block lg:col-span-4 space-y-4 lg:sticky lg:top-20">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-sm font-semibold text-slate-950 dark:text-slate-50">
-            Syntax & Code Review Drills
-          </h2>
-          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {solvedDrills.length}/{drills.length} solved
-          </span>
-        </div>
-        {renderDrillListControls()}
-      </aside>
-
-      {/* Active Drill Workspace */}
-      <section className="lg:col-span-8 space-y-6 min-w-0">
-        <header className="border-b border-slate-200 pb-5 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-semibold text-sky-700 dark:text-sky-400">
-                {TRACK_LABELS[activeDrill.track]}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="uppercase font-mono">{activeDrill.language}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activeDrill.level}</span>
+      {/* Flush 2-Pane Split Studio (Prompt + Results Left | Editor / Bug Review Right) */}
+      <div className="lg:grid lg:grid-cols-12 lg:divide-x lg:divide-neutral-200 dark:lg:divide-zinc-800">
+        {/* Left Pane: Task Brief, Checklist & Validation Output */}
+        <section className="lg:col-span-5 p-5 sm:p-7 space-y-6 min-w-0">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-zinc-400">
+                <span className="font-semibold text-teal-800 dark:text-teal-300">
+                  {TRACK_LABELS[activeDrill.track]}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono">{activeDrill.language}</span>
+                <span aria-hidden="true">·</span>
+                <span>{activeDrill.level}</span>
+              </div>
+              {isSolved && (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Solved</span>
+                </span>
+              )}
             </div>
-            {isSolved && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Verified Solved</span>
-              </span>
+
+            <h1
+              className="font-display text-xl sm:text-2xl font-bold text-neutral-950 dark:text-zinc-50 leading-snug"
+              style={{ textWrap: 'balance' }}
+            >
+              {activeDrill.title}
+            </h1>
+
+            <p className="text-sm sm:text-[15px] text-neutral-700 dark:text-zinc-300 leading-relaxed">
+              <InlineProse text={activeDrill.prompt} />
+            </p>
+
+            {activeDrill.mode === 'write' && activeDrill.checks.length > 0 && (
+              <div className="border-t border-neutral-200 pt-4 dark:border-zinc-800 space-y-2.5">
+                <div className="text-xs font-semibold text-neutral-900 dark:text-zinc-100">
+                  Verification Checklist ({activeDrill.checks.length} checks)
+                </div>
+                <ul className="space-y-1.5 text-xs text-neutral-600 dark:text-zinc-400">
+                  {activeDrill.checks.map((check, idx) => (
+                    <li key={check.id} className="flex items-start gap-2 leading-relaxed">
+                      <span className="font-mono text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
+                        0{idx + 1}.
+                      </span>
+                      <span>{check.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
 
-          <h1
-            className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-slate-50"
-            style={{ textWrap: 'balance' }}
-          >
-            {activeDrill.title}
-          </h1>
-          <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-            <InlineProse text={activeDrill.prompt} />
-          </p>
-        </header>
-
-        {/* Editor or Bug Inspection */}
-        {activeDrill.mode === 'write' ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-950 overflow-hidden dark:border-slate-800">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3">
-              <span className="font-mono text-xs text-slate-300">
-                {activeDrill.language.toUpperCase()} Practice Buffer (Tab = 4 spaces)
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadSolution}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 whitespace-nowrap shrink-0"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>Load Solution</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleValidate}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 whitespace-nowrap shrink-0"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Validate Syntax</span>
-                </button>
+          {/* Live Evaluation Results */}
+          {evaluation && (
+            <div
+              data-testid="syntax-evaluation-panel"
+              className={`rounded-md p-4 sm:p-5 space-y-4 ${
+                evaluation.passed
+                  ? 'bg-emerald-50/85 dark:bg-emerald-950/35'
+                  : 'bg-amber-50/85 dark:bg-amber-950/35'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-neutral-950 dark:text-zinc-50">
+                  {evaluation.passed ? (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  ) : (
+                    <XCircle className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                  )}
+                  <span>{evaluation.summaryMessage}</span>
+                </div>
+                <span className="font-mono text-xs font-semibold text-neutral-800 dark:text-zinc-200 tabular-nums">
+                  {evaluation.passedCount}/{evaluation.totalCount} ({evaluation.scorePercent}%)
+                </span>
               </div>
-            </div>
 
-            <div className="flex font-mono text-[13px] leading-6 overflow-x-auto">
-              <div
-                aria-hidden="true"
-                className="select-none border-r border-slate-800 bg-slate-950 px-3 py-4 text-right text-slate-600 tabular-nums shrink-0"
-              >
-                {Array.from({ length: lineCount }, (_, i) => (
-                  <div key={i}>{i + 1}</div>
-                ))}
-              </div>
-              <label htmlFor="syntax-code-editor" className="sr-only">
-                Code editor for {activeDrill.title}
-              </label>
-              <textarea
-                id="syntax-code-editor"
-                value={codeDraft}
-                onChange={(e) => setCodeDraft(e.target.value)}
-                onKeyDown={handleKeyDown}
-                spellCheck={false}
-                wrap="off"
-                rows={Math.max(11, lineCount)}
-                className="w-full min-w-0 resize-y overflow-x-auto whitespace-pre bg-slate-950 p-4 text-slate-100 focus:outline-none leading-6 font-mono"
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            <CodeBlock
-              label="Code Under Review"
-              language={activeDrill.language}
-              code={activeDrill.starterCode}
-            />
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/80 space-y-3">
-              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Select the root cause diagnosis:
-              </div>
-              <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-lg bg-slate-50/70 dark:bg-slate-800/40 overflow-hidden">
-                {activeDrill.bugOptions?.map((opt) => {
-                  const chosen = selectedBugOption === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedBugOption(opt.id);
-                        setBugEvaluated(false);
-                      }}
-                      className={`w-full min-h-[48px] p-3.5 text-left text-sm transition-colors ${
-                        chosen
-                          ? 'bg-sky-50 text-slate-950 font-medium dark:bg-sky-950/50 dark:text-slate-100'
-                          : 'text-slate-700 hover:bg-slate-100/70 dark:text-slate-300 dark:hover:bg-slate-800/70'
+              <ul className="divide-y divide-neutral-200/80 dark:divide-zinc-800 rounded-md bg-white dark:bg-zinc-900 px-3.5 text-xs">
+                {evaluation.results.map((res) => (
+                  <li key={res.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="font-medium text-neutral-900 dark:text-zinc-100">
+                        {res.description}
+                      </div>
+                      {!res.passed && (
+                        <div className="text-rose-700 dark:text-rose-400 leading-relaxed">
+                          <InlineProse text={res.message} />
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      className={`font-mono font-semibold shrink-0 ${
+                        res.passed
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-700 dark:text-rose-400'
                       }`}
                     >
-                      {opt.label.includes('`') ? <InlineProse text={opt.label} /> : opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+                      {res.passed ? 'PASS' : 'FAIL'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleValidate}
-                  className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Check Diagnosis</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowSolution((s) => !s)}
-                  className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{showSolution ? 'Hide Fixed Code' : 'Show Fixed Code'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Evaluation Output Panel (flattened hairline rows inside one surface) */}
-        {evaluation && (
-          <div
-            data-testid="syntax-evaluation-panel"
-            className={`rounded-xl border p-4 sm:p-5 space-y-4 ${
-              evaluation.passed
-                ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30'
-                : 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {evaluation.passed ? (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                ) : (
-                  <XCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                )}
-                <span>{evaluation.summaryMessage}</span>
-              </div>
-              <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                {evaluation.passedCount}/{evaluation.totalCount} Checks ({evaluation.scorePercent}%)
-              </span>
-            </div>
-
-            <ul className="divide-y divide-slate-200/80 dark:divide-slate-800 rounded-lg bg-white/90 dark:bg-slate-900/90 px-4 text-xs">
-              {evaluation.results.map((res) => (
-                <li
-                  key={res.id}
-                  className="flex items-start justify-between gap-3 py-3"
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="font-medium text-slate-900 dark:text-slate-100">
-                      {res.description}
-                    </div>
-                    {!res.passed && (
-                      <div className="text-rose-700 dark:text-rose-400">
-                        <InlineProse text={res.message} />
-                      </div>
-                    )}
-                  </div>
-                  <span
-                    className={`font-mono font-semibold shrink-0 ${
-                      res.passed
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-rose-700 dark:text-rose-400'
-                    }`}
-                  >
-                    {res.passed ? 'PASS' : 'FAIL'}
+              {evaluation.passed && (
+                <p className="text-xs text-neutral-700 dark:text-zinc-300 leading-relaxed">
+                  <span className="font-semibold text-neutral-950 dark:text-zinc-100">
+                    Interview rationale:{' '}
                   </span>
-                </li>
-              ))}
-            </ul>
-
-            {evaluation.passed && (
-              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed pt-1">
-                <span className="font-semibold">Why this matters in interviews: </span>
-                <InlineProse text={activeDrill.explanation} />
-              </p>
-            )}
-          </div>
-        )}
-
-        {bugResult && bugResult.answered && (
-          <div
-            data-testid="bug-evaluation-panel"
-            className={`rounded-xl border p-4 sm:p-5 space-y-2 ${
-              bugResult.isCorrect
-                ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30'
-                : 'border-rose-300 bg-rose-50/70 dark:border-rose-800 dark:bg-rose-950/30'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {bugResult.isCorrect ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                  <InlineProse text={activeDrill.explanation} />
+                </p>
               )}
-              <span>{bugResult.isCorrect ? 'Accurate Root Cause' : 'Not Quite Right'}</span>
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              <InlineProse text={bugResult.rationale} />
-            </p>
-          </div>
-        )}
+          )}
 
-        {showSolution && (
-          <CodeBlock
-            label="Reference Production Solution"
-            language={activeDrill.language}
-            code={activeDrill.solutionCode}
-            caption={activeDrill.explanation}
-          />
-        )}
-
-        {/* Previous / Next Drill Continuation */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
-          {prevDrill ? (
-            <button
-              type="button"
-              onClick={() => handleSelectDrill(prevDrill.id)}
-              className="min-h-[52px] flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60"
+          {bugResult && bugResult.answered && (
+            <div
+              data-testid="bug-evaluation-panel"
+              className={`rounded-md p-4 sm:p-5 space-y-2 ${
+                bugResult.isCorrect
+                  ? 'bg-emerald-50/85 dark:bg-emerald-950/35'
+                  : 'bg-rose-50/85 dark:bg-rose-950/35'
+              }`}
             >
-              <ArrowLeft className="h-4 w-4 text-slate-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  Previous Drill
-                </div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                  {prevDrill.title}
+              <div className="flex items-center gap-2 text-sm font-semibold text-neutral-950 dark:text-zinc-50">
+                {bugResult.isCorrect ? (
+                  <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+                ) : (
+                  <XCircle className="h-5 w-5 text-rose-700 dark:text-rose-400" />
+                )}
+                <span>{bugResult.isCorrect ? 'Accurate Root Cause' : 'Not Quite Right'}</span>
+              </div>
+              <p className="text-sm text-neutral-700 dark:text-zinc-300 leading-relaxed">
+                <InlineProse text={bugResult.rationale} />
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Right Pane: Code Editor or Bug Inspection */}
+        <section className="lg:col-span-7 p-5 sm:p-7 space-y-5 min-w-0 border-t lg:border-t-0 border-neutral-200 dark:border-zinc-800">
+          {activeDrill.mode === 'write' ? (
+            <div className="rounded-md border border-zinc-800 bg-[#111317] overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-800 bg-[#171A21] px-4 py-2.5">
+                <span className="font-mono text-xs text-zinc-300">
+                  {activeDrill.language} buffer · Tab = 4 spaces
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 active:scale-[0.98] whitespace-nowrap shrink-0 transition-all duration-150"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset Editor</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLoadSolution}
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 active:scale-[0.98] whitespace-nowrap shrink-0 transition-all duration-150"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Load Solution</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleValidate}
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-md bg-teal-500 px-3.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-teal-400 active:scale-[0.98] whitespace-nowrap shrink-0 transition-all duration-150"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Validate Syntax</span>
+                  </button>
                 </div>
               </div>
-            </button>
+
+              <div className="flex font-mono text-[13px] leading-6 overflow-x-auto">
+                <div
+                  aria-hidden="true"
+                  className="select-none border-r border-zinc-800 bg-[#111317] px-3 py-4 text-right text-zinc-600 tabular-nums shrink-0"
+                >
+                  {Array.from({ length: lineCount }, (_, i) => (
+                    <div key={i}>{i + 1}</div>
+                  ))}
+                </div>
+                <label htmlFor="syntax-code-editor" className="sr-only">
+                  Code editor for {activeDrill.title}
+                </label>
+                <textarea
+                  id="syntax-code-editor"
+                  value={codeDraft}
+                  onChange={(e) => setCodeDraft(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  spellCheck={false}
+                  wrap="off"
+                  rows={Math.max(14, lineCount)}
+                  className="w-full min-w-0 resize-y overflow-x-auto whitespace-pre bg-[#111317] p-4 text-zinc-100 focus:outline-none leading-6 font-mono"
+                />
+              </div>
+            </div>
           ) : (
-            <div className="hidden sm:block" />
-          )}
+            <div className="space-y-5">
+              <CodeBlock
+                label="Code Under Review"
+                language={activeDrill.language}
+                code={activeDrill.starterCode}
+              />
 
-          {nextDrill && (
-            <button
-              type="button"
-              onClick={() => handleSelectDrill(nextDrill.id)}
-              className="min-h-[52px] flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left hover:border-sky-400 dark:border-slate-800 dark:bg-slate-900/60"
-            >
-              <div className="min-w-0">
-                <div className="text-[11px] font-mono text-sky-700 dark:text-sky-400">
-                  Next Drill
+              <div className="space-y-3.5">
+                <div className="font-display text-sm font-bold text-neutral-950 dark:text-zinc-50">
+                  Select the root cause diagnosis
                 </div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                  {nextDrill.title}
+
+                <div className="divide-y divide-neutral-200 dark:divide-zinc-800 rounded-md border border-neutral-200 dark:border-zinc-800 overflow-hidden">
+                  {activeDrill.bugOptions?.map((opt, idx) => {
+                    const chosen = selectedBugOption === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedBugOption(opt.id);
+                          setBugEvaluated(false);
+                        }}
+                        className={`w-full min-h-[52px] px-4 py-3 text-left text-sm transition-colors flex items-start gap-3 ${
+                          chosen
+                            ? 'bg-teal-50/75 text-neutral-950 font-medium dark:bg-teal-950/35 dark:text-zinc-50'
+                            : 'bg-white text-neutral-700 hover:bg-neutral-50 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60'
+                        }`}
+                      >
+                        <span className="font-mono text-xs font-semibold text-teal-700 dark:text-teal-400 mt-0.5 shrink-0">
+                          {String.fromCharCode(65 + idx)}.
+                        </span>
+                        <span className="min-w-0 leading-relaxed">
+                          {opt.label.includes('`') ? <InlineProse text={opt.label} /> : opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleValidate}
+                    className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-md bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white transition-all duration-150"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Check Diagnosis</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSolution((s) => !s)}
+                    className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 active:scale-[0.98] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 transition-all duration-150"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{showSolution ? 'Hide Fixed Code' : 'Show Fixed Code'}</span>
+                  </button>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
-            </button>
+            </div>
           )}
-        </div>
-      </section>
+
+          {showSolution && (
+            <CodeBlock
+              label="Reference Production Solution"
+              language={activeDrill.language}
+              code={activeDrill.solutionCode}
+              caption={activeDrill.explanation}
+            />
+          )}
+        </section>
+      </div>
     </div>
   );
 }
