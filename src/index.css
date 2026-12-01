@@ -395,3 +395,7 @@ button.metric-card:active { transform: translateY(0); }
   inset: 0;
   --mo-light: #5ba9e23b;
 }
+
+.dashboard-hero-visual > :not(.map-spotlight) {
+  pointer-events: none;
+}

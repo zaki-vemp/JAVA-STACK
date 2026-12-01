@@ -10,7 +10,7 @@
 // https://dom.spec.whatwg.org/ · https://fetch.spec.whatwg.org/ · https://streams.spec.whatwg.org/
 // https://nodejs.org/docs/latest-v22.x/api/process.html#when-to-use-queuemicrotask-vs-processnexttick
 
-import { DifficultyLevel, TechTrack, type InterviewQuestion } from '../../types/curriculum';
+import { DifficultyLevel, TechTrack, type CodeBlockExample, type InterviewQuestion } from '../../types/curriculum';
 
 const { Mid, Senior, Staff } = DifficultyLevel;
 
@@ -23,6 +23,7 @@ function question(
   theoreticalAnswer: string,
   practicalAnswer: string,
   followUp: string,
+  codeSnippet?: CodeBlockExample,
 ): InterviewQuestion {
   return {
     id: 'javascript-library-' + slug,
@@ -34,6 +35,7 @@ function question(
     theoreticalAnswer,
     practicalAnswer,
     followUps: [followUp],
+    ...(codeSnippet ? { codeSnippet } : {}),
   };
 }
 
@@ -48,7 +50,7 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
     'A form sends both prices as strings. Why does a total display 1025 after adding inputs containing 10 and 25?',
     'Addition versus concatenation and validation before coercion.',
     'After converting operands to primitives, binary + concatenates if either primitive is a string. Two string inputs therefore concatenate. Converting both strings to numbers permits numeric addition, but Number on an empty or whitespace-only string yields 0.',
-    'Reject blank and malformed inputs before converting them. If this is money, agree on integer minor units or decimal arithmetic at the API boundary instead of silently relying on binary floating-point arithmetic.',
+    'Reject blank and malformed inputs, then validate the converted value. For money, agree on a representation such as decimal arithmetic or integer minor units within the safe integer range.',
     'Why can parseInt accept inputs that your form should reject?'),
   question('numeric-equality-modes', Senior, 'Types & Coercion',
     'Why can an array find NaN with includes even though a strict equality check against NaN fails?',
@@ -71,7 +73,7 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('extracted-receiver', Mid, 'Scope & Functions',
     'A class method works when called on its instance but fails after being passed as a callback. What changed?',
     'Invocation receivers and lexical this in arrow functions.',
-    'For an ordinary class method, the call form determines this. Extracting it stores only the function, so a plain callback invocation loses the original receiver. Class methods run in strict mode, where a plain call gives this the value undefined. An arrow uses the enclosing this.',
+    'Extracting a class method gives you a function with no instance bound to it. A plain call to that strict-mode method has undefined as this. Some callback APIs provide their own receiver, such as the current event target for an ordinary DOM event listener. An arrow uses the enclosing this.',
     'Wrap the call in a closure or bind the method once when a stable callback identity matters. Register and remove event listeners with the same callback reference.',
     'Why does applying bind to an arrow function leave its this unchanged?'),
   question('inherited-defaults', Mid, 'Objects & Collections',
@@ -107,14 +109,27 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('structured-clone-contract', Senior, 'Objects & Collections',
     'A saved draft contains a Set, a Date, and a self-reference. Which copy operation would you consider, and what would you leave out of the draft model?',
     'Structured cloning, JSON limitations, and serialization boundaries.',
-    'In hosts implementing the structured clone API, structuredClone can preserve cycles and supported built-ins such as Date and Set. It cannot clone functions. It does not generally retain a custom class prototype or preserve property descriptors.',
-    'Keep draft data in a documented, serializable shape and use structuredClone for an independent snapshot of that data. Store behavior separately and test unusual values present in real drafts.',
-    'What happens to an ArrayBuffer in the original object if that buffer is listed for transfer?'),
+    'In supported hosts, structuredClone preserves cycles and built-ins such as Date and Set. Functions cannot be cloned, and custom class prototypes and property descriptors are generally not preserved. A cloned SharedArrayBuffer can still refer to the same underlying memory.',
+    'Keep drafts in a documented data format and store behavior separately. Use structuredClone on ordinary data, and explicitly copy any shared bytes when the draft requires an isolated snapshot.',
+    'What happens to an ArrayBuffer in the original object if that buffer is listed for transfer?',
+    {
+      label: 'Run in Node.js 22 or later',
+      language: 'javascript',
+      code: `const draft = { tags: new Set(['design']), shared: new SharedArrayBuffer(1) };
+draft.self = draft;
+const copy = structuredClone(draft);
+
+copy.tags.add('review');
+new Uint8Array(copy.shared)[0] = 7;
+console.log(copy.self === copy); // true
+console.log(draft.tags.has('review')); // false
+console.log(new Uint8Array(draft.shared)[0]); // 7`,
+    }),
   question('weakmap-lifetime', Senior, 'Objects & Collections',
     'An annotation cache should disappear as its document objects become unreachable. Why could a long-lived Map keep those documents alive?',
     'Reachability, weak keys, and observable cache design.',
-    'A reachable Map strongly retains its keys. A WeakMap entry does not by itself keep an object key alive. WeakMap provides no enumeration or size because exposing entries would make their garbage-collection-dependent lifetime observable.',
-    'Use a WeakMap when metadata belongs to the lifetime of specific object instances. Use an explicit bounded cache when you need eviction timing, metrics, or stable primitive keys.',
+    'A reachable Map strongly retains its keys. A WeakMap entry does not by itself keep its key alive. Modern JavaScript accepts objects and non-registered symbols as weak keys. WeakMap exposes neither enumeration nor size, so a key’s collection is not directly observable through the map.',
+    'Use a WeakMap when metadata belongs to an object’s lifetime. Use an explicitly bounded cache when you need predictable eviction, metrics, or keys such as string IDs or registered symbols.',
     'Would WeakMap help if another collection still retained each document object?'),
   question('unicode-graphemes', Senior, 'Types & Coercion',
     'An editor limit counts two units for some emoji and splits a family emoji in the middle. Which three notions of length should you distinguish?',
@@ -131,9 +146,26 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('iterator-early-close', Senior, 'Iteration',
     'A consumer stops reading a generator after the first acceptable record. Where should the generator release its resource?',
     'Iterator cleanup on early loop exit and generator finally blocks.',
-    'When a for-of loop exits early through break, it closes the iterator by calling return if present. A generator’s return normally resumes it at the suspended point with a return completion, so a surrounding finally runs.',
-    'Acquire the resource within the generator and release it in finally. Test both natural exhaustion and early exit. If you manually call next instead of using a loop, make sure the consumer explicitly closes the iterator when it stops.',
-    'What obligation does a custom iterator have if it owns a resource and its consumer may stop early?'),
+    'A break in for-of calls the iterator’s return method if it has one. A suspended generator resumes with a return completion, entering any pending finally block. If finally yields, the generator can suspend again. The loop does not call next to finish that cleanup.',
+    'Acquire the resource in the generator and release it in finally before any yield there. Test exhaustion and early exit. If you call next manually, arrange an explicit close when the consumer stops.',
+    'What obligation does a custom iterator have if it owns a resource and its consumer may stop early?',
+    {
+      label: 'Cleanup when the consumer stops',
+      language: 'javascript',
+      code: `let closed = false;
+function* records() {
+  try {
+    yield 'first';
+    yield 'second';
+  } finally {
+    closed = true;
+  }
+}
+for (const record of records()) {
+  if (record === 'first') break;
+}
+console.log(closed); // true`,
+    }),
   question('module-live-bindings', Senior, 'Modules',
     'Two ECMAScript modules import each other. An import works inside a later callback but throws when read at module top level. What explains the difference?',
     'ES module linking, live bindings, and evaluation order in cycles.',
@@ -162,7 +194,7 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
     'A report saves an array of promises to its model after awaiting a call to map. Why did await not produce an array of saved records?',
     'Async callback return values and the limits of awaiting a container.',
     'An async callback returns a promise, so map returns an array containing promises. Await acts on its operand and does not recursively await array entries. Promise.all can await those promises as a group.',
-    'Use Promise.all around the map result when work is independent and the batch size is safe. Use sequential awaits or bounded concurrency when ordering or backend capacity matters.',
+    'Use Promise.all around the map result when work can overlap and the batch size is safe. Await each operation in sequence if completion order matters. Use a concurrency limit when work may overlap and the service can handle only a limited number of active calls.',
     'Why does replacing map with forEach not give you a promise representing the whole batch?'),
   question('browser-render-starvation', Senior, 'Browser Scheduling',
     'A browser progress indicator changes in memory but never repaints during a loop that repeatedly awaits an already-fulfilled promise. How can that happen?',
@@ -173,7 +205,7 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('node-next-tick-order', Staff, 'Node.js Scheduling',
     'A scheduling test passed when the entry file used CommonJS and changed when it became an ES module. Why is nextTick versus a promise reaction a plausible difference?',
     'Host-specific queues and the module evaluation context in Node.js.',
-    'Node.js has a next-tick queue separate from the microtask queue used by promise reactions and queueMicrotask. At ordinary top-level CommonJS evaluation, a queued nextTick callback runs before queued microtasks. Top-level ES module evaluation takes place in the microtask machinery, so microtasks queued there can run before nextTick.',
+    'Node.js has separate next-tick and microtask queues. At the top level of a CommonJS entry file, nextTick normally runs before promise reactions queued there. ES module evaluation is already running in the microtask queue, so those reactions can run before nextTick.',
     'Avoid using this relative order as an application synchronization contract. Express dependencies with promises or explicit callbacks and test the real entry format when investigating scheduling differences.',
     'Why can recursively scheduling nextTick callbacks delay other work?'),
   question('fetch-failure-boundaries', Mid, 'Web APIs',
@@ -181,7 +213,21 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
     'HTTP response status, transport errors, and body parsing.',
     'Fetch can fulfill with a Response for an HTTP 503. Its promise rejects for failures such as a network error or an abort before the response is available. A successful fetch promise does not guarantee that reading or parsing the response body will succeed.',
     'Check response.ok or the exact expected status before accepting the result. Handle network errors, cancellation, and parsing failures separately so retry and user messaging follow the failure mode.',
-    'When can a 204 response make an unconditional call to response.json reject?'),
+    'Why does response.json() reject when a 204 response has no body?',
+    {
+      label: 'HTTP status and JSON parsing',
+      language: 'javascript',
+      code: `const unavailable = new Response('Try later', { status: 503 });
+console.log(unavailable.ok); // false
+
+const empty = new Response(null, { status: 204 });
+console.log(empty.ok); // true
+try {
+  await empty.json();
+} catch (error) {
+  console.log(error.name); // SyntaxError
+}`,
+    }),
   question('abort-and-stale-results', Senior, 'Web APIs',
     'A browser search for a short query finishes after a later search and overwrites the newer results. How would you handle both canceled work and stale writes?',
     'Cooperative cancellation and request identity.',
@@ -209,9 +255,24 @@ export const JAVASCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('bounded-in-flight-work', Staff, 'Promises & Async',
     'A migration tool starts 10,000 async writes and saturates the service. How would you keep pending work bounded while still collecting outcomes?',
     'The distinction between promise aggregation and work admission.',
-    'Calling an async operation generally begins its execution immediately. Promise.all aggregates already-produced values or promises and imposes no concurrency limit. A limiter needs functions it can invoke lazily after a slot becomes available.',
+    'Calling an async function runs its body up to its first suspension. Promise.all eagerly consumes its synchronous iterable. Even if the iterator starts work as it yields each promise, Promise.all keeps pulling inputs and imposes no concurrency limit. A limiter starts the next operation only after a slot is available.',
     'Start up to the configured number of writes, start replacements as slots finish, and release the slot on both success and failure. Make the failure policy explicit and, if needed, store each outcome with its input index.',
-    'How does a concurrency limit differ from a per-second request rate limit?'),
+    'How does a concurrency limit differ from a per-second request rate limit?',
+    {
+      label: 'When Promise.all reads a generator',
+      language: 'javascript',
+      code: `const started = [];
+async function write(id) {
+  started.push(id);
+  return id;
+}
+function* pendingWrites() {
+  for (const id of ['a', 'b', 'c']) yield write(id);
+}
+const result = Promise.all(pendingWrites());
+console.log(started.join(',')); // a,b,c
+console.log((await result).join(',')); // a,b,c`,
+    }),
   question('stream-backpressure', Staff, 'Web APIs',
     'A large browser download is processed incrementally, but memory still grows when parsing is slower than incoming bytes. Where would you look?',
     'Web Streams backpressure, queue size, and bounded consumption.',

@@ -13,7 +13,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx --test \"src/utils/*.test.ts\"",
-    "test:java": "tsx scripts/check-java-examples.ts"
+    "test:java": "tsx scripts/check-java-examples.ts",
+    "test:frontend": "tsx scripts/check-frontend-examples.ts"
   },
   "dependencies": {
     "lucide-react": "^1.84.0",

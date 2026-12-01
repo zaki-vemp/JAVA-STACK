@@ -34,6 +34,10 @@ The React, JavaScript, and TypeScript tracks have original scenarios, model answ
 
 ## Curriculum verification
 
+The frontend audit reviewed all 30 React, 30 JavaScript, and 30 TypeScript questions. It checked React behavior against the applicable release and browser probes, JavaScript against the language and host standards, and TypeScript against the handbook and compiler output. The version-sensitive topics include Strict Mode placement, iterator cleanup, and const type-parameter inference. [React Strict Mode](https://react.dev/reference/react/StrictMode) · [ECMAScript iterator closing](https://tc39.es/ecma262/#sec-iteratorclose) · [TypeScript 5.0 const type parameters](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters)
+
+Run `npm run test:frontend` to compile the question bank’s TypeScript snippets with strict checks and execute their output and the JavaScript snippets in Node.js.
+
 The Java track targets **Java 21**. The virtual-thread notes distinguish JDK 21–23 from JDK 24. On Java 21, `ScopedValue` and `StructuredTaskScope` require preview flags. Record patterns, pattern matching for switch, and virtual threads are permanent features. [Java 21 language changes](https://docs.oracle.com/en/java/javase/21/language/java-language-changes-summary.html) · [Java 21 virtual threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html) · [Java 24 virtual threads](https://docs.oracle.com/en/java/javase/24/core/virtual-threads.html) · [Scoped values](https://docs.oracle.com/en/java/javase/21/core/scoped-values.html) · [Structured concurrency](https://docs.oracle.com/en/java/javase/21/core/structured-concurrency.html)
 
 Using JDK 21, run `npm run test:java` to compile the Java-track examples and drill solutions from the curriculum. The check exercises guarded and exhaustive switches, null selectors, and concurrent token refresh. The browser's drill grader checks code patterns. Compile and run your own answers when validating Java behavior.

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import mountCursorSpotlight from '../effects/cursorSpotlight.js';
+import '../effects/cursorSpotlight.css';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Atom, BookOpen, Braces, CircleHelp, Code2, Coffee,
   Database, FileCode, GitBranch, Play, SquareCode, Target, Workflow,
@@ -34,21 +36,15 @@ export function DashboardView({
   useEffect(() => {
     const frame = spotlight.current;
     if (!frame) return;
-    let disposed = false;
-    let stop = () => {};
-    const moduleUrl = `${import.meta.env.BASE_URL}assets/moments/moments.js`;
-    void import(/* @vite-ignore */ moduleUrl).then(async ({ mount }) => {
-      if (disposed) return;
-      const moment = await mount(frame);
-      if (disposed) moment?.destroy?.();
-      else stop = () => moment?.destroy?.();
-    }).catch(() => {
-      // The static dashboard artwork remains visible if the motion asset fails.
-    });
-    return () => {
-      disposed = true;
-      stop();
-    };
+    const effect = mountCursorSpotlight(
+      frame,
+      { rest: [0.51, 0.5], radius: 265, grid: false },
+      {
+        reduced: () => window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 639px)').matches,
+        coarse: () => window.matchMedia('(pointer: coarse)').matches,
+      },
+    );
+    return () => effect.destroy();
   }, []);
 
   const metrics = [
@@ -74,7 +70,7 @@ export function DashboardView({
           </div>
         </div>
         <div className="dashboard-hero-visual app-frame" aria-hidden="true">
-          <div className="map-spotlight" ref={spotlight} data-moment="cursor-spotlight" data-moment-opts='{"rest":[0.51,0.5],"radius":265,"grid":false}' />
+          <div className="map-spotlight" ref={spotlight} data-moment="cursor-spotlight" />
           <div className="map-grid" />
           <div className="map-orbit map-orbit-outer" />
           <div className="map-orbit map-orbit-middle" />

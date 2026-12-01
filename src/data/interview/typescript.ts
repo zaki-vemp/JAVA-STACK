@@ -6,6 +6,8 @@
 // https://www.typescriptlang.org/docs/handbook/2/types-from-types.html
 // https://www.typescriptlang.org/docs/handbook/modules/theory.html
 // https://www.typescriptlang.org/tsconfig/
+// https://www.typescriptlang.org/tsconfig/verbatimModuleSyntax.html
+// https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-4.html
 // https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html
 // https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html
 // https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-4.html
@@ -68,13 +70,13 @@ export const TYPESCRIPT_INTERVIEW_QUESTIONS: InterviewQuestion[] = [
   question('optional-payload', Senior, 'Type System',
     'A patch API distinguishes an omitted nickname from a nickname explicitly cleared by the client. How can the type preserve that distinction?',
     'Optional properties, exactOptionalPropertyTypes, and serialization.',
-    'With exactOptionalPropertyTypes enabled, nickname?: string permits omission or a string, and rejects writing undefined unless it is explicitly included. Reading the property can still yield undefined because it may be absent. JSON serialization omits object properties whose value is undefined.',
-    'Use nickname?: string | null if your protocol defines omitted as unchanged and null as clear. Interpret the distinction at the API boundary and test the serialized request for both cases.',
+    'With exactOptionalPropertyTypes enabled, nickname?: string permits omission or a string and rejects writing undefined unless it is explicitly included. The flag requires strictNullChecks and must be enabled separately from strict. Reading the property can still yield undefined because it may be absent.',
+    'Use nickname?: string | null if your protocol defines omitted as unchanged and null as clear. JSON.stringify omits object fields set to undefined but includes fields set to null. Test the serialized request for both cases.',
     'How would Object.hasOwn help when you receive an ordinary JavaScript object before serialization?'),
   question('index-signature-lookup', Mid, 'Type System',
     'A dictionary lookup is typed as a string, yet crashes on toLowerCase for a missing key. Which compiler setting would reveal the risk?',
     'Index signatures and possibly absent values.',
-    'With noUncheckedIndexedAccess, reading a key whose existence is not declared adds undefined to the type. This also makes many array reads possibly undefined. The flag changes type checking and does not add a runtime bounds check.',
+    'With strictNullChecks and noUncheckedIndexedAccess enabled, reading an undeclared key through an index signature can yield undefined in the type. Many array reads likewise include undefined. These flags change type checking and do not add a runtime bounds check.',
     'Check for absence or supply a fallback before using a dictionary entry. Use a tuple or a finite Record key union when your data guarantees particular keys.',
     'Why does a Record<string, string> annotation alone fail to guarantee that every string key has a value at runtime?'),
   question('request-state-union', Mid, 'Narrowing',
@@ -171,7 +173,7 @@ choose(["compact", "wide"], "compact");
   question('const-generic-tuples', Senior, 'Generics',
     'A route-builder API needs literal paths without requiring every caller to write as const. What can the API do?',
     'Literal-preserving inference with const type parameters.',
-    'A const type parameter, introduced in TypeScript 5.0, requests const-like inference for eligible literal expressions supplied inline. A readonly constraint admits readonly tuple candidates. A mutable constraint can make the checker fall back to a wider candidate if it cannot accept the readonly tuple.',
+    'A const type parameter, introduced in TypeScript 5.0, requests const-like inference for eligible inline literals. For an inline array such as ["home", "topics"], a readonly array constraint can infer a readonly literal tuple. A mutable array constraint widened this example in TypeScript 5.0 but can infer a mutable literal tuple in newer releases.',
     'Declare a const type parameter constrained by readonly string[] when the function only reads the paths. Ask callers to preserve literal types earlier if their array was already assigned to a widened variable.',
     'How does as const at the data source differ from a const type parameter at the call site?'),
   question('satisfies-configuration', Senior, 'Generics',
@@ -238,13 +240,13 @@ const handlers: AuditHandlers = {
   question('awaited-vs-returntype', Senior, 'Type Transformations',
     'How do you derive the type delivered after awaiting an async function without duplicating its declared return type?',
     'Composing ReturnType and Awaited.',
-    'ReturnType<typeof load> describes the function’s return type, which is typically Promise<T> for an async function. Awaited<ReturnType<typeof load>> models recursive unwrapping of a Promise-like value. Both are static types.',
+    'An async function returns a Promise. ReturnType<typeof load> gives the function’s static return type. Awaited<ReturnType<typeof load>> describes the type of its awaited result by recursively unwrapping Promise-like values.',
     'Use the derived type when another abstraction consumes the same function and should stay in sync. Declare a separate public type when you need a deliberately stable contract.',
     'What does Awaited do to a union containing one Promise branch and one plain value?'),
   question('callback-variance', Staff, 'Type Transformations',
     'Why is a callback that handles only card payments unsafe where the caller may pass any payment?',
     'Parameter variance and strictFunctionTypes.',
-    'The caller is free to supply any payment in the documented parameter type. A function value that accepts only one subtype cannot safely honor that contract. Under strictFunctionTypes, function-type parameter assignment is checked contravariantly. Method signatures are excluded from this stricter comparison.',
+    'The caller is free to supply any payment in the documented parameter type. A function value that accepts only one subtype cannot safely honor that contract. Under strictFunctionTypes, function-type parameter assignment is checked contravariantly. Method and constructor declarations are exceptions to this stricter check.',
     'Expose a function-typed callback property where you want the stricter check. If a handler is subtype-specific, narrow the value before invoking it or represent the relationship using an event key map.',
     'Why is returning a more specific payment usually safe under a contract that returns a general payment?'),
   question('readonly-aliases', Senior, 'Type Transformations',
@@ -262,7 +264,7 @@ const handlers: AuditHandlers = {
   question('verbatim-type-imports', Mid, 'Build and Modules',
     'What changes when you write import type instead of a plain import in a build that uses verbatimModuleSyntax?',
     'Explicit type imports and preservation of value syntax.',
-    'With verbatimModuleSyntax, top-level import type declarations are removed from JavaScript output, and plain value import syntax is preserved unless an applicable type modifier removes a specifier. A top-level type-only import cannot be used to trigger module side effects.',
+    'A top-level import type declaration is erased. With verbatimModuleSyntax, value imports stay and inline type specifiers are erased. An import written as import { type Entry } can therefore leave import {} in the emitted JavaScript, which still evaluates the module.',
     'Mark imports used only for types explicitly. If you rely on initialization in a module, use an intentional side-effect import and test the built output.',
     'Why does importing a class used with instanceof require a runtime value?'),
   question('match-module-host', Staff, 'Build and Modules',
