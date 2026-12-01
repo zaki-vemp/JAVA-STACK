@@ -7,6 +7,8 @@ export enum TechTrack {
   React = 'react',
   JavaScript = 'javascript',
   TypeScript = 'typescript',
+  NodeJs = 'nodejs',
+  Express = 'express',
 }
 
 export enum DifficultyLevel {

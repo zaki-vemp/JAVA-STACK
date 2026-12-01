@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { computeMvccTimeline, INITIAL_CIRCUIT_SNAPSHOT, stepCircuitBreaker } from './simulatorEngine';
 import {
   computeOverallReadiness,
+  computeTrackMetrics,
   DEFAULT_PROGRESS_STATE,
   filterInterviewQuestions,
   generateMockInterviewSet,
@@ -119,8 +120,9 @@ test('All topic and Spring Boot chapter cross-references resolve to real drills 
   }
 });
 
-test('Frontend questions appear in their own bank filters and mock sessions', () => {
-  for (const track of [TechTrack.React, TechTrack.JavaScript, TechTrack.TypeScript]) {
+test('JavaScript ecosystem tracks appear on the dashboard, in bank filters, and in mock sessions', () => {
+  const metrics = computeTrackMetrics(DOC_TOPICS, SYNTAX_DRILLS, BUILT_IN_QUESTIONS, DEFAULT_PROGRESS_STATE);
+  for (const track of [TechTrack.React, TechTrack.JavaScript, TechTrack.TypeScript, TechTrack.NodeJs, TechTrack.Express]) {
     const matching = filterInterviewQuestions(BUILT_IN_QUESTIONS, {
       track,
       level: 'all',
@@ -129,6 +131,7 @@ test('Frontend questions appear in their own bank filters and mock sessions', ()
       progress: DEFAULT_PROGRESS_STATE,
     });
     assert.ok(matching.length >= 30, `Missing questions for ${track}`);
+    assert.equal(metrics.find((metric) => metric.track === track)?.questionsTotal, matching.length);
     assert.ok(matching.every((question) => question.track === track && question.followUps.length > 0));
 
     const mock = generateMockInterviewSet(BUILT_IN_QUESTIONS, track);

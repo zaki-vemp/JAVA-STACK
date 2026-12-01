@@ -24,19 +24,23 @@ npm run lint
 npm test
 ```
 
-## Frontend interview collections
+## Interview collections
 
-The React, JavaScript, and TypeScript tracks have original scenarios, model answers, and follow-ups informed by public interview collections. The source files list the full research and technical references.
+The following tracks have original scenarios, model answers, and follow-ups informed by public interview collections. The source files list the research and technical references.
 
 - **React** covers rendering, Hooks, effects, forms, React 19 APIs, and server rendering. [Sudheer Jonna's React questions](https://github.com/sudheerj/reactjs-interview-questions) · [GreatFrontEnd's React questions](https://github.com/greatfrontend/top-reactjs-interview-questions) · [React reference](https://react.dev/reference/react)
 - **JavaScript** covers language semantics, async behavior, and browser and Node.js APIs. [Lydia Hallie's JavaScript questions](https://github.com/lydiahallie/javascript-questions) · [Timur Shemsedinov's async interview questions](https://github.com/tshemsedinov/Async-Interview-Questions) · [ECMAScript specification](https://tc39.es/ecma262/) · [HTML event loop](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
 - **TypeScript** covers narrowing, generics, type design, compiler flags, and module resolution. [Gajendrasinh's TypeScript handbook](https://github.com/Gajendrasinh/typescript-interview-handbook) · [Ivan Kupach's TypeScript questions](https://github.com/ivankupach/fullstack-interview-questions/blob/main/typescript/README.md) · [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+- **Node.js** covers the event loop, module loading, workers, streams, HTTP, and production diagnostics. [Ivan Koltsov's Node.js questions](https://github.com/ivan-koltsov/nodejs-interview) · [Node.js Beyond LeetCode](https://github.com/freakynit/nodejs-beyond-leetcode) · [Node.js API](https://nodejs.org/docs/latest-v24.x/api/)
+- **Express** covers routing, middleware, error handling, request validation, and production behavior in Express 5. [Backend interview questions](https://github.com/Gauthamjm007/Backend-NodeJS-Golang-Interview_QA) · [Node and Express interview lab](https://github.com/MiguelCovarrubiasdaiz/devbymike-node-express-interview-lab/blob/main/08-mock-interviews/backend-api.md) · [Express 5 API](https://expressjs.com/en/5x/api/)
 
 ## Curriculum verification
 
 The frontend audit reviewed all 30 React, 30 JavaScript, and 30 TypeScript questions. It checked React behavior against the applicable release and browser probes, JavaScript against the language and host standards, and TypeScript against the handbook and compiler output. The version-sensitive topics include Strict Mode placement, iterator cleanup, and const type-parameter inference. [React Strict Mode](https://react.dev/reference/react/StrictMode) · [ECMAScript iterator closing](https://tc39.es/ecma262/#sec-iteratorclose) · [TypeScript 5.0 const type parameters](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters)
 
 Run `npm run test:frontend` to compile the question bank’s TypeScript snippets with strict checks and execute their output and the JavaScript snippets in Node.js.
+
+The 30 Node.js questions target Node 22.12+ on the 22.x line and Node 24, and the 30 Express questions target Express 5. Run `npm run test:backend` to execute the published snippets, including Express HTTP checks on loopback. The test command uses the Express version pinned in the lockfile. [Node 22 API](https://nodejs.org/docs/latest-v22.x/api/) · [Node 24 API](https://nodejs.org/docs/latest-v24.x/api/) · [Express 5 migration guide](https://expressjs.com/en/guide/migrating-5/)
 
 The Java track targets **Java 21**. The virtual-thread notes distinguish JDK 21–23 from JDK 24. On Java 21, `ScopedValue` and `StructuredTaskScope` require preview flags. Record patterns, pattern matching for switch, and virtual threads are permanent features. [Java 21 language changes](https://docs.oracle.com/en/java/javase/21/language/java-language-changes-summary.html) · [Java 21 virtual threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html) · [Java 24 virtual threads](https://docs.oracle.com/en/java/javase/24/core/virtual-threads.html) · [Scoped values](https://docs.oracle.com/en/java/javase/21/core/scoped-values.html) · [Structured concurrency](https://docs.oracle.com/en/java/javase/21/core/structured-concurrency.html)
 

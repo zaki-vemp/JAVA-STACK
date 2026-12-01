@@ -35,6 +35,8 @@ export const TRACK_LABELS: Record<TechTrack, string> = {
   [TechTrack.React]: 'React',
   [TechTrack.JavaScript]: 'JavaScript',
   [TechTrack.TypeScript]: 'TypeScript',
+  [TechTrack.NodeJs]: 'Node.js',
+  [TechTrack.Express]: 'Express',
 };
 
 export function filterTopics(

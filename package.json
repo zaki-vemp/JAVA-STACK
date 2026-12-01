@@ -14,7 +14,8 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test \"src/utils/*.test.ts\"",
     "test:java": "tsx scripts/check-java-examples.ts",
-    "test:frontend": "tsx scripts/check-frontend-examples.ts"
+    "test:frontend": "tsx scripts/check-js-examples.ts frontend",
+    "test:backend": "tsx scripts/check-js-examples.ts backend"
   },
   "dependencies": {
     "lucide-react": "^1.84.0",
@@ -27,6 +28,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "express": "5.3.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

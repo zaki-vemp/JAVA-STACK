@@ -3,7 +3,7 @@ import mountCursorSpotlight from '../effects/cursorSpotlight.js';
 import '../effects/cursorSpotlight.css';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Atom, BookOpen, Braces, CircleHelp, Code2, Coffee,
-  Database, FileCode, GitBranch, Play, SquareCode, Target, Workflow,
+  Database, FileCode, GitBranch, Play, Route, Server, SquareCode, Target, Workflow,
 } from 'lucide-react';
 import { AppSection, TechTrack, type DocTopic } from '../types/curriculum';
 import type { TrackSummaryMetric } from '../utils/studyProgress';
@@ -27,6 +27,8 @@ const TRACK_ICONS = {
   [TechTrack.React]: Atom,
   [TechTrack.JavaScript]: SquareCode,
   [TechTrack.TypeScript]: FileCode,
+  [TechTrack.NodeJs]: Server,
+  [TechTrack.Express]: Route,
 };
 
 export function DashboardView({
@@ -59,7 +61,7 @@ export function DashboardView({
         <div className="dashboard-hero-copy">
           <div className="hero-kicker">Technical interview practice</div>
           <h1 id="dashboard-heading">Full-stack interview prep</h1>
-          <p>Study across {tracks.length} tracks, from Java and Spring Boot to React, JavaScript, and TypeScript.</p>
+          <p>Study across {tracks.length} tracks, including Java, Spring Boot, React, Node.js, and Express.</p>
           <div className="hero-actions">
             <button className="workspace-button workspace-button-primary" type="button" onClick={() => onNavigate(AppSection.Architecture)}>
               Open study guide <ArrowRight size={17} aria-hidden="true" />
