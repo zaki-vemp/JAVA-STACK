@@ -32,6 +32,9 @@ export const TRACK_LABELS: Record<TechTrack, string> = {
   [TechTrack.SpringBoot]: 'Spring Boot',
   [TechTrack.PostgreSQL]: 'PostgreSQL',
   [TechTrack.FullStack]: 'Full-Stack APIs',
+  [TechTrack.React]: 'React',
+  [TechTrack.JavaScript]: 'JavaScript',
+  [TechTrack.TypeScript]: 'TypeScript',
 };
 
 export function filterTopics(

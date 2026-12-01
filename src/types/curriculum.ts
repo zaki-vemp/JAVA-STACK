@@ -4,6 +4,9 @@ export enum TechTrack {
   SpringBoot = 'spring-boot',
   PostgreSQL = 'postgresql',
   FullStack = 'full-stack',
+  React = 'react',
+  JavaScript = 'javascript',
+  TypeScript = 'typescript',
 }
 
 export enum DifficultyLevel {
@@ -38,7 +41,7 @@ export enum AppSection {
 
 export interface CodeBlockExample {
   label: string;
-  language: 'java' | 'kotlin' | 'sql' | 'yaml' | 'typescript';
+  language: 'java' | 'kotlin' | 'sql' | 'yaml' | 'javascript' | 'typescript' | 'tsx';
   code: string;
   caption?: string;
 }

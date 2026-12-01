@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Braces, CircleHelp, Code2, Coffee,
-  Database, GitBranch, Play, Target, Workflow,
+  ArrowDownRight, ArrowRight, ArrowUpRight, Atom, BookOpen, Braces, CircleHelp, Code2, Coffee,
+  Database, FileCode, GitBranch, Play, SquareCode, Target, Workflow,
 } from 'lucide-react';
 import { AppSection, TechTrack, type DocTopic } from '../types/curriculum';
 import type { TrackSummaryMetric } from '../utils/studyProgress';
@@ -22,6 +22,9 @@ const TRACK_ICONS = {
   [TechTrack.SpringBoot]: Workflow,
   [TechTrack.PostgreSQL]: Database,
   [TechTrack.FullStack]: GitBranch,
+  [TechTrack.React]: Atom,
+  [TechTrack.JavaScript]: SquareCode,
+  [TechTrack.TypeScript]: FileCode,
 };
 
 export function DashboardView({
@@ -58,9 +61,9 @@ export function DashboardView({
     <div className="dashboard">
       <section className="dashboard-hero hero" data-enter aria-labelledby="dashboard-heading">
         <div className="dashboard-hero-copy">
-          <div className="hero-kicker">The backend study workspace</div>
-          <h1 id="dashboard-heading">Java interview prep</h1>
-          <p>Study Java and the backend stack across {tracks.length} tracks, from JVM fundamentals to production system design.</p>
+          <div className="hero-kicker">Technical interview practice</div>
+          <h1 id="dashboard-heading">Full-stack interview prep</h1>
+          <p>Study across {tracks.length} tracks, from Java and Spring Boot to React, JavaScript, and TypeScript.</p>
           <div className="hero-actions">
             <button className="workspace-button workspace-button-primary" type="button" onClick={() => onNavigate(AppSection.Architecture)}>
               Open study guide <ArrowRight size={17} aria-hidden="true" />

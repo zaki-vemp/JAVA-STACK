@@ -133,7 +133,7 @@ export function SyntaxStudioView({
         >
           All ({drills.length})
         </button>
-        {Object.values(TechTrack).map((track) => (
+        {Object.values(TechTrack).filter((track) => drills.some((drill) => drill.track === track)).map((track) => (
           <button
             key={track}
             type="button"

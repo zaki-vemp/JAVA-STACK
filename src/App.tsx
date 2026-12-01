@@ -3,9 +3,7 @@ import { DashboardView } from './components/DashboardView';
 import { HeaderNav } from './components/HeaderNav';
 import { MockInterviewModal } from './components/MockInterviewModal';
 import { FULL_STACK_LAYERS } from './data/fullStackMap';
-import { INTERVIEW_QUESTIONS } from './data/interviewQuestions';
-import { JAVA_INTERVIEW_QUESTIONS } from './data/interview/java';
-import { SPRING_INTERVIEW_QUESTIONS } from './data/interview/spring';
+import { BUILT_IN_QUESTIONS } from './data/questionBank';
 import { SYNTAX_DRILLS } from './data/syntaxDrills';
 import { DOC_TOPICS } from './data/topics';
 import {
@@ -29,9 +27,6 @@ const QuestionImportDialog = lazy(() => import('./components/QuestionImportDialo
 
 const STORAGE_KEY = 'stackatlas-study-progress-v1';
 const THEME_STORAGE_KEY = 'stackatlas-theme-v1';
-const BUILT_IN_QUESTIONS = [
-  ...INTERVIEW_QUESTIONS, ...JAVA_INTERVIEW_QUESTIONS, ...SPRING_INTERVIEW_QUESTIONS,
-];
 const BUILT_IN_IDS = new Set(BUILT_IN_QUESTIONS.map(({ id }) => id.toLowerCase()));
 
 const DEFAULT_PROGRESS: StudyProgressState = {

@@ -10,6 +10,17 @@ export default defineConfig(() => {
         '@': import.meta.dirname,
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'interview-content', test: /[\/\\]src[\/\\]data[\/\\]interview[\/\\]/ },
+            ],
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

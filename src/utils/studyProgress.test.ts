@@ -4,13 +4,12 @@ import { computeMvccTimeline, INITIAL_CIRCUIT_SNAPSHOT, stepCircuitBreaker } fro
 import {
   computeOverallReadiness,
   DEFAULT_PROGRESS_STATE,
+  filterInterviewQuestions,
   generateMockInterviewSet,
 } from './studyProgress';
 import { DifficultyLevel, MasteryStatus, TechTrack, type InterviewQuestion } from '../types/curriculum';
 import { DOC_TOPICS } from '../data/topics';
-import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
-import { JAVA_INTERVIEW_QUESTIONS } from '../data/interview/java';
-import { SPRING_INTERVIEW_QUESTIONS } from '../data/interview/spring';
+import { BUILT_IN_QUESTIONS } from '../data/questionBank';
 import { validateQuestionBatch } from './questionImport';
 import { SPRING_BOOT_CHAPTERS } from '../data/springBootGuide';
 import { SYNTAX_DRILLS } from '../data/syntaxDrills';
@@ -100,7 +99,7 @@ test('computeOverallReadiness and generateMockInterviewSet compute accurate resu
 
 test('All topic and Spring Boot chapter cross-references resolve to real drills and questions', () => {
   const drillIds = new Set(SYNTAX_DRILLS.map((d) => d.id));
-  const questions = [...INTERVIEW_QUESTIONS, ...JAVA_INTERVIEW_QUESTIONS, ...SPRING_INTERVIEW_QUESTIONS];
+  const questions = BUILT_IN_QUESTIONS;
   const questionIds = new Set(questions.map((question) => question.id));
   assert.deepEqual(validateQuestionBatch(questions).issues, []);
   assert.equal(new Set(questions.map(({ prompt }) => prompt.trim().toLowerCase())).size, questions.length);
@@ -117,6 +116,25 @@ test('All topic and Spring Boot chapter cross-references resolve to real drills 
       drillIds.has(chapter.linkedDrillId),
       `Missing linkedDrillId ${chapter.linkedDrillId} on Spring Boot chapter ${chapter.id}`
     );
+  }
+});
+
+test('Frontend questions appear in their own bank filters and mock sessions', () => {
+  for (const track of [TechTrack.React, TechTrack.JavaScript, TechTrack.TypeScript]) {
+    const matching = filterInterviewQuestions(BUILT_IN_QUESTIONS, {
+      track,
+      level: 'all',
+      status: 'all',
+      query: '',
+      progress: DEFAULT_PROGRESS_STATE,
+    });
+    assert.ok(matching.length >= 30, `Missing questions for ${track}`);
+    assert.ok(matching.every((question) => question.track === track && question.followUps.length > 0));
+
+    const mock = generateMockInterviewSet(BUILT_IN_QUESTIONS, track);
+    assert.equal(mock.length, 5);
+    assert.equal(new Set(mock.map(({ id }) => id)).size, 5);
+    assert.ok(mock.every((question) => question.track === track));
   }
 });
 

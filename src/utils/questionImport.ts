@@ -7,7 +7,7 @@ interface QuestionBatch {
 
 const TRACKS = Object.values(TechTrack);
 const LEVELS = Object.values(DifficultyLevel);
-const LANGUAGES = ['java', 'kotlin', 'sql', 'yaml', 'typescript'] as const;
+const LANGUAGES = ['java', 'kotlin', 'sql', 'yaml', 'javascript', 'typescript', 'tsx'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -1,6 +1,6 @@
 # StackAtlas
 
-StackAtlas is a Java interview prep dashboard with study guides, runtime simulations, code drills, and a searchable question bank.
+StackAtlas is a full-stack interview prep dashboard with study guides, runtime simulations, code drills, and a searchable question bank.
 
 ## Run locally
 
@@ -17,12 +17,20 @@ Use `npm run build` and `npm run preview` to preview the production build. Use `
 
 Select **Import questions** to download the JSON template, upload a file or paste JSON, and preview the batch. Fix any validation errors before importing. Imports and study progress are saved in the browser on the current site. Select **Download imported questions** to back up your imported records as JSON or move them to another browser.
 
-For questions that should ship with the app, use the `InterviewQuestion` type in `src/types/curriculum.ts`. The Java and Spring batches in `src/data/interview/` show how to keep each track in its own source file. When several contributors or agents author batches in parallel, give each a separate file and ID prefix, then register the exports in `BUILT_IN_QUESTIONS` in `src/App.tsx`.
+For questions that should ship with the app, use the `InterviewQuestion` type in `src/types/curriculum.ts`. The collections in `src/data/interview/` show how to keep each track in its own source file. When several contributors or agents author batches in parallel, give each a separate file and ID prefix, then register the exports in `BUILT_IN_QUESTIONS` in `src/data/questionBank.ts`.
 
 ```sh
 npm run lint
 npm test
 ```
+
+## Frontend interview collections
+
+The React, JavaScript, and TypeScript tracks have original scenarios, model answers, and follow-ups informed by public interview collections. The source files list the full research and technical references.
+
+- **React** covers rendering, Hooks, effects, forms, React 19 APIs, and server rendering. [Sudheer Jonna's React questions](https://github.com/sudheerj/reactjs-interview-questions) · [GreatFrontEnd's React questions](https://github.com/greatfrontend/top-reactjs-interview-questions) · [React reference](https://react.dev/reference/react)
+- **JavaScript** covers language semantics, async behavior, and browser and Node.js APIs. [Lydia Hallie's JavaScript questions](https://github.com/lydiahallie/javascript-questions) · [Timur Shemsedinov's async interview questions](https://github.com/tshemsedinov/Async-Interview-Questions) · [ECMAScript specification](https://tc39.es/ecma262/) · [HTML event loop](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+- **TypeScript** covers narrowing, generics, type design, compiler flags, and module resolution. [Gajendrasinh's TypeScript handbook](https://github.com/Gajendrasinh/typescript-interview-handbook) · [Ivan Kupach's TypeScript questions](https://github.com/ivankupach/fullstack-interview-questions/blob/main/typescript/README.md) · [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 ## Curriculum verification
 
