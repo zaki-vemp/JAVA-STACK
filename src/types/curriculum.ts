@@ -9,6 +9,8 @@ export enum TechTrack {
   TypeScript = 'typescript',
   NodeJs = 'nodejs',
   Express = 'express',
+  MongoDB = 'mongodb',
+  MySQL = 'mysql',
 }
 
 export enum DifficultyLevel {

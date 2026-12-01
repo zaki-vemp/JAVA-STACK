@@ -37,6 +37,8 @@ export const TRACK_LABELS: Record<TechTrack, string> = {
   [TechTrack.TypeScript]: 'TypeScript',
   [TechTrack.NodeJs]: 'Node.js',
   [TechTrack.Express]: 'Express',
+  [TechTrack.MongoDB]: 'MongoDB',
+  [TechTrack.MySQL]: 'MySQL',
 };
 
 export function filterTopics(

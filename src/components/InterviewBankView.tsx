@@ -128,6 +128,7 @@ export function InterviewBankView({
           label={q.codeSnippet.label}
           language={q.codeSnippet.language}
           code={q.codeSnippet.code}
+          caption={q.codeSnippet.caption}
         />
       )}
 

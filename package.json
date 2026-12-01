@@ -15,7 +15,8 @@
     "test": "tsx --test \"src/utils/*.test.ts\"",
     "test:java": "tsx scripts/check-java-examples.ts",
     "test:frontend": "tsx scripts/check-js-examples.ts frontend",
-    "test:backend": "tsx scripts/check-js-examples.ts backend"
+    "test:backend": "tsx scripts/check-js-examples.ts backend",
+    "test:database": "tsx scripts/check-database-examples.ts"
   },
   "dependencies": {
     "lucide-react": "^1.84.0",
